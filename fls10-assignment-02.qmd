@@ -1,0 +1,345 @@
+---
+title: "Problem Set 02: Data types and dplyr basics"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+
+# Instructions
+
+Answer the questions below using code blocks that generate the correct outputs. We encourage you to include explanatory text in your markdown document, however **each of your solutions should show how to generate the answer using R code**. 
+
+Write "robust" solutions wherever possible. A good rule of thumb for judging whether your solution is appropriately "robust" is to ask yourself "If I added additional observations or variables to this data set, or if the order of variables changed, would my code still compute the right solution?"
+
+Make sure your markdown is nicely formatted -- use headers, bullets, numbering, etc so that the structure of the document is clear.
+
+Make sure to "Render" your document before submission to confirm that all code blocks and formatting is as you expect.
+
+When completed, title your markdown file as follows (replace `XX` with the assignment number, e.g. `01`, `02`, etc):
+
+-   `netid_problemset_XX.qmd`
+
+Submit both your markdown file and the generated HTML document via the Assignments submission section on Sakai.
+
+Add error=T if you don't want an error to interrupt your notebook. 
+{r, error=TRUE}
+
+# Problems
+
+### Working with Atomic Vectors
+#### 1. 
+If you combine values representing multiple data types during assignment, R will coerce them into the most general data type that makes sense. Use typeof() to check what data types the following assignments create. Did any of the data types or coercions surprise you? What is the most general data type of all (the one into which every other data type can be successfully coerced)?
+
+```{r}
+v1 <- c(27L, 3.14159, 42)
+typeof(v1) #This gives me the answer double. This didn't surprise me, because only the first number was coerced into an integer with the L signifier. Everything else would have been called a double precision because they weren't specified as integers.
+```
+
+```{r}
+v2 <- c(TRUE, 1, 0, 66, FALSE)
+typeof(v2)
+is.double(TRUE) #returns false
+is.double(v2) #returns true!
+#This gave me back double as well. This surprised me a little bit, because TRUE/FALSE are logical, and using the is.double(TRUE) test returns false. I think the c() might have coerced them into double because T/F can probably be represented as 1.0 and 0.0? Not sure though.  
+```
+
+```{r}
+v3 <- c(2.0, 2L, "2", "two")
+typeof(v3)
+#this returned character, which makes sense. Character is the most general data type, because anything can be represented with a string.
+```
+
+```{r}
+v4 <- c("FALSE", 0, FALSE)
+typeof(v4)
+#this also returned character, which didn't surprise me. "False", because it is in quotation marks, should be returned as a character string, which will coerce everything else in the c() function into a character. Otherwise, I think it would have been double
+v4.5 <- c(F, 0, F)
+typeof(v4.5) #returns as double without the quotation marks
+```
+
+#### 2. Logical vectors
+For now, let’s get comfortable with the ways the R handles values that converted to logical. Run each statement below and try substituting other values. What are the values that can be stored in logical vectors? What are the rules for coercion of other data types into logical vectors when using the as.logical() function? **This is an unusual case where we want you to figure it out completely on your own and not use the help function in RStudio, the web, or friends. Just experiment: this is one of the best ways to become a more proficient programmer!**
+
+```{r, error=TRUE}
+v5 <- c(TRUE, T, FALSE, F, NA)
+typeof(v5) #returned "logical" data type.
+#NA can be stored as a logical vector, which I didn't realize. I remembered that F and T can be used for FALSE and TRUE.
+v5.5 <- c("TRUE", T, FALSE, F, NA)
+typeof(v5.5) #Now it's a character
+coercedv5.5 <- as.logical(v5.5)
+typeof(coercedv5.5) #you can coerce "T" back to logical T with as.logical()
+v5.6 <- c(TRUE, T, FALSE, F, "NA")
+typeof(v5.6) #Now it's a character
+coercedv5.6 <- as.logical(v5.6)
+typeof(coercedv5.6) #you can also coerce "NA" back to logical NA with as.logical()
+```
+
+```{r, error=TRUE}
+v6 <- c(true, t, false, f, na) #This did not work in my code because none of these are uppercase. Logical values must be uppercase to be logical or quotation marks to be in character format
+v6.6 <- c("true", "t", "false", "f", "na")
+typeof(v6.6) #Now I have a character string
+coerce_v6.6 <- as.logical(v6.6)
+typeof(coerce_v6.6) #But once these are in quotation marks, even if they are lowercase, I can coerce them back to logical data
+```
+
+```{r, error=TRUE}
+v7 <- c("TRUE", "T", "FALSE", "F", "NA")
+typeof(v7)
+#This showed me these are character. In my last codeblock, I experimented and found that I could convert character to logical which should work here too
+coerce_v7 <- as.logical(v7)
+typeof(coerce_v7) #yup, this converts to logical
+```
+
+```{r, error=T}
+v8 <- as.logical(c(101, -1, 0, 1))
+v8 #this is interesting. When a vector of numeric data are coerced to logical form, numbers ending in 1 return as true, numbers ending in 0 return as false
+v8.8 <- as.logical(c(102.0, -1, 0, 1))
+v8.8 #Changing 101 to 102 and adding a .0 returns a T as well, so maybe only things ending in 0 return the F value
+```
+
+```{r, error=T}
+v9 <- as.logical(c("hello", "", 'world', ''))
+v9 #This returns as all NAs, which makes sense. I don't T and F can be ascribed to strings in any logical way the way that 1 and 0 can. It doesn't return an error. 
+```
+
+```{r, error=T}
+v10 <- as.logical()
+v10 #this returns logical(0), which I'm not sure what that means
+typeof(v10) #says it's logical though. 
+```
+
+```{r, error=T}
+v11 <- as.logical(NA)
+v11 #prints NA
+typeof(v11) # and returns logical. This makes sense, because I think NA is already a logical value
+v11.5 <- NA
+typeof(v11.5) #even without coercion, this returns logical
+```
+
+#### 3. Vectors composed of patterns
+Sometimes it’s useful to generate a vector composed of a pattern of numbers. Below are some assignment statements that automatically generate numeric vectors. Evaluate each statement, then try substituting values to understand how each works. Based on your experimentation, explain the limitations of the colon operator : to generate numeric vectors. Next, write a brief definition of the functions seq() and rep(), including how each argument contributes to the overall pattern. As with question 2 above, we want you to figure this out on your own through experimentation.
+
+##### Colon operator :
+```{r}
+p1 <- 1:11
+p1 #this gives me a vector from 1 to 11
+typeof(p1) #With an integer datatype, not a double which is interesting.
+p1L <- 1L:11L
+typeof(p1L) #This also returns an integer. 
+p1.5 <- 1.5:11.5 #okay this returns 1.5, 2.5, etc. 
+typeof(p1.5) #now I get double. So : operator might coerce numbers into integers unless you specify that they have decimals
+p1.6 <- 1.5:11 #okay this returns 1.5, 2.5, etc. 
+p1.6 #oh okay, this only goes until 10.5 not 11. Good to know I guess?
+p1.7 <- 1.0:11.0
+typeof(p1.7) #this returns integer despite the .0. So a limitation might be how it handles decimals. You need to match the two decimals, otherwise you won't get the second number (as seen with 1.5:11 only going to 10.5)
+```
+
+```{r}
+p2 <- 5:-5
+p2 #this counts backwards rather than forwards
+p2.5 <- -5:5
+p2.5 #and this counts forwards from -5 which makes sense here. 
+p2.7 <- -5:-10
+p2.7 #nothing surprising here, goes from -5 down to -10
+#From these two code blocks, the limitations of the colon operator seem to mostly be surrounding the use of decimals and specifying vectors as double or integers. 
+```
+
+##### seq() function
+```{r}
+p3 <- seq(0, 200, by = 5)
+p3 #I think the seq() function is specifying a sequence from 0 to 200, counting by 5
+p3.5 <- seq(, 200, by =5) #okay and if you don't specify a starting value
+p3.5 #it automatically starts from 1 and only goes to 196 because it's counting by 5
+p3.6 <- seq(0, 200) #and if i leave out the by argument
+p3.6 #it will just count by 1.
+```
+
+```{r, error=T}
+p4 <- seq(20, 10, by = -1.5)
+p4 #This starts at value 20, goes until 10, and counts by -1.5, counting down 1.5 every time.
+p4.5 <- seq(20, 10, by = 1.5) #This function does not work if you start with a number larger than your ending number and don't specify a negative countdown
+p4.6 <- seq(10, 20, by = -1.5) #This also happens for the inverse situation. So to structure this function, you need to specify the correct order of the numbers.
+p4.7 <- seq(TRUE, 10, by = 1)
+p4.7 #out of curiosity you can be true at the start and it will count from 1 to 10
+p4.7.5 <- seq(FALSE, 10, by = 1)
+p4.7.5 #and using false at the beginning, you will count from 1 to 10
+```
+
+##### rep() function
+```{r, error=T}
+p5 <- rep(c(1:5), times = 3)
+p5 #this prints the sequence 1 through 5, three times! 
+p5.5 <- rep(c(1:5), times = 3, by = 0.7)
+p5.5 #specifying by argument doesn't seem to do anything here.
+p5.6 <- rep(c(1:-5), times = 3)
+p5.6 #but you can use negatives here, and it will repeat the sequence 5 times. 
+p5.7 <- rep(1:5, times=3)
+p5.7 #I don't think anything happens if you remove the c()
+p5.8 <- rep(1:5)
+p5.8 #baseline argument is to repeat it once. 
+p5.logical <- rep(TRUE:FALSE, times=5)
+p5.logical #okay putting logical values in here gives you a sequence of 5 1s and 5 0s
+p5.char <- rep("oh":"man", times=5) #doesn't want me to do this with characters
+```
+
+```{r, error=T}
+p6 <- rep(c(3,5,7), each = 3)
+p6 #this repeats each value 3 times, in order as they are given
+p6.1 <- rep(c(-7, -5, -8), each=3)
+p6.1 #still in the order they are given. each= cannot be negative.
+p6.2 <- rep(c(TRUE, FALSE), each = 5)
+p6.2 #you can also repeat numeric values
+p6.3 <- rep(c("i forgot", "to do", "my problem sets"), each=5)
+p6.3 #you can also use the rep for characters!
+```
+
+#### 4. Square bracket indexing
+Square-bracket indexing can be used on either side of an assignment statement to access specific items in an atomic vector. Evaluate the assignment statement below to create atomic vector my_vec. Update the 9999 value in my_vec to NA (for context, some programs use 9999 to represent missing data, so this is a real world operation that you may need to use). Then add extend the length of my_vec by adding two new values: 6 and 3. Next, extract just the second, third, and fifth items and store them in a new vector called new_vec. Finally, replace all the NA values in your_vec with the value 0.
+```{r, error=T}
+the_vec <- c(3, 4, 7, 9999, 2, 9) # 9999 sometimes represents missing data!
+my_vec <- c(3, 4, 7, NA, 2, 9, 6, 3) #adding 6 and 3 and updating 9999 to NA
+my_vec  
+new_vec <- my_vec[c(2,3,5)]
+new_vec #this extracts the 2nd, 3rd, and 5th values
+your_vec <- c(55, NA, 52, 58, NA, NA, 49, 60, NA)
+is.na(your_vec)
+your_vec[is.na(your_vec)] <- 0
+your_vec #replace all of the NA values in your_vec with 0
+```
+### Working with lists
+#### 5. Indexing lists
+Evaluate the expression below to create my_list, then use length() to learn how many items are in it. What does R consider to be an item in a list? Next, separately extract the second item in my_list using [ ] and [[ ]] and assign each to a new variable. How does the method of indexing affect the type of the extracted data? Now try converting the two new variables into a floating point atomic vector using the function as.double(). Why does this only work with one of them?
+```{r, error=T}
+my_list <- list(27, c(1:5), "banana", c(FALSE, FALSE, TRUE, FALSE, TRUE))   
+my_list
+typeof(my_list[[2]]) #this gives me an integer.
+length(my_list)#use length() for item number. There are 4. R considers vectors under concatenate to be a single item in a list
+#extract second item and assign each to a new variable
+a <- my_list[[2]][1] 
+typeof(my_list[[2[1]]]) #okay this gives me an integer but it has an x by the code
+b <- my_list[[2]][2] #Assigning each to a new variable
+c <- my_list[[2]][3]
+d <- my_list[[2]][4]
+e <- my_list[[2]][5] 
+typeof(e) #This tells me that e is an integer.
+as.double(my_list[[2]][1])
+as.double(e)
+is.double(e)
+is.double(my_list[[2]][1]) #Doesn't want to be a double, still an integer using both variable and indexing
+my_list[[3]]
+f <- my_list[[3]]
+typeof(f) #okay we're still in character mode
+as.double(my_list[[3]]) #I got a warning that said NA introduced my coercion, so character data doesn't work
+is.double(f) #cannot be coerced into a double
+g <- my_list[[4]][1]
+g #false
+typeof(g) #logical
+as.double(g) #I got zero
+is.double(g) #won't be changed to double
+h <- my_list[[1]]
+as.double(h)
+is.double(h) #Yes! Only H can be coerced into a double it seems. I'm honestly not sure why I didn't work for the vector (1:5).
+```
+
+#### 6. Named Lists
+Named lists provide another method of indexing. Create the list study_sites using the first statement below. Extract the information for the grassy_meadow study site using its name and assign it to a new variable. Now extract just the elevation (first item) and assign it to a different variable. If you wanted to compute the average elevation, this would be an awkward process. It’s usually much easier to work with data like these when they are in a data frame rather than a list of lists.
+
+```{r}
+study_sites <- list("windy_ridge" = list(2235, "grassland"), 
+                    "pine_valley" = list(1450, "forest"),
+                    "stoney_creek" = list(900, "stream"),
+                    "grassy_meadow" = list(1670, "grassland"),
+                    "oak_glen" = list(1302, "forest"))
+touch_grass <- study_sites$grassy_meadow #assign grassy meadow info to a new variable
+high_grass <- touch_grass[[1]] #get just the first element
+high_grass #Assign the elevation of grassy meadow to a new variable
+```
+
+#### 7. Returning lists
+Many functions return lists as their output. You will often want to extract specific values from those lists for plotting or further processing. Evaluate the assignment statements below. Inspect sample1 and sample2 and access help to understand what the rnorm() function does. Next, carry out a t-test and display the default results. To access individual items as needed, start by assigning the results to the variable test_results. Use names() to show the names of the values stored in the list that is returned. Using this information, use dollar-sign indexing to assign the p-value and the confidence interval to separate values.
+
+```{r}
+# generate example data
+help(rnorm) #rnorm() calculates a normal distribution given a number specified at the beginning
+sample1 <- rnorm(10, mean = 0, sd = 1)
+typeof(sample1) #this returns a double
+sample2 <- rnorm(10, mean = 0.5, sd = 1)
+# carry out a t-test
+t.test(sample1, sample2) #carried out
+# assign results to a variable
+test_results <- t.test(sample1, sample2)
+typeof(test_results) #this is a list
+names(test_results) #shows me all of the names
+my_pvalue <- test_results$p.value
+pretty_confident <- test_results$conf.int #assign p value and confidence interval to different variables using $ indexing
+```
+
+### Dplyr Practice
+#### 8. Write a code block showing how to load the nc-births.txt data.
+First, I'm putting the link to this dataset into my document
+[NC births](https://github.com/Bio723-class/example-datasets/blob/master/nc-births.txt)
+```{r}
+nc_births <- read.table("nc-births.txt", header=T, sep= "\t")
+summary(nc_births)
+#This is now loaded into my environment. I downloaded the link into my class folder.
+```
+
+#### 9. Write a code block showing how to create a derived data frame with the gained column removed, and assign it to a variable births_trimmed.
+```{r}
+library(tidyverse)
+nc_births
+births_trimmed <- nc_births  |> select(!(gained))
+births_trimmed #this has only the gained column removed
+```
+
+#### 10. Show how to compute the dimensions of births_trimmed (from the prior step).
+```{r}
+dim(births_trimmed) #this dim() function tells me that this has 8 columns and 150 rows, which is one fewer than nc_births
+
+```
+
+#### 11. Write a code block that uses mutate to create a derived column weight_kg giving each babies weight in kilograms.
+```{r}
+nc_births |> mutate(weight_kg = weight/2.205) #I assume these were pounds
+```
+
+#### 12. Write a code block that shows how to use arrange to sort the data by the babies birth weight in ascending order.
+```{r}
+nc_births |> arrange(weight) #now the lightest baby is at the top
+```
+
+#### 13. Starting with the output of the previous question, write a code block showing how generate a data frame with only the ten lightest babies.
+```{r}
+small_babie <- nc_births |> 
+  arrange(weight) |>
+  slice(1:10)
+small_babie #Here are the ten lightest babies
+```
+
+#### 14. Write a code block showing how to use filter to get all the cases where the mother smoked and the father’s age was greater than 40.
+```{r}
+smoking_plus40 <- nc_births |>
+  filter(smoke == "smoker" , mAge > 40)
+smoking_plus40 #I got no cases, which is correct after looking at the dataframe
+```
+
+#### 15. Generate a data frame with only the premature babies, and then remove the redundant “premature” column (this is no longer variable in your derived data)
+
+```{r}
+premies <- nc_births |>
+  filter(premature == "premie") #premies dataframe only has premie babies
+premies_final <- premies |>
+  select(!(premature))
+premies_final #has no premies column because they're all premies. 
+```
+
+### Data lunch reflection
+Identify something that you learned from the presentation or discussion on Thursday that you found valuable. Provide a brief reflection here (1-5 sentences) and include code or pseudo-code if useful. Hint: if you have specific code examples, consider adding them to your notebook as well.
+
+I don't have code to add, but something I learned during the data lunch presentation that I found valuable was learning that we'll go over RNA-seq analysis later this semester. I've always wanted to do RNA-seq and it would be super helpful for my research, but I hadn't had much R experience. So good to know! I want to do evo-devo research at Duke, so it was great to see all the ways that it can be done with R
+
