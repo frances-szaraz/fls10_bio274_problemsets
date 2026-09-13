@@ -1,0 +1,104 @@
+---
+title: "Problem Set XX"
+author: "Your Name, NetID"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+
+# Problems
+### 1. Graphic Example
+Locate a graphic in a publication that you think does not represent graphical excellence. Provide the reference and figure number. Download or grab a screenshot of the graphic and insert it into your homework notebook. Explain what is not great about the graphic and what you think could be done better.
+
+I struggled to find a truly agregious one, but in figure 5a from the article below they use red and green colors for their bar graph. Because of how common red-green colorblindness is, I would just avoid that combo. 
+
+Causier, B., McKay, M., Hopes, T., Lloyd, J., Wang, D., Harrison, C. J., & Davies, B. (2023). The TOPLESS corepressor regulates developmental switches in the bryophyte Physcomitrium patens that were critical for plant terrestrialisation. The Plant Journal, 115(5), 1331-1344.
+
+## Example plots 
+Using the NC Births dataset, generate the following plots. For each plot use appropriate readable axis labels, colors, etc.
+
+### 2. Scatter plot
+A scatter plot showing the relationship between weeks of gestation and birth weight, with points colored by birth status (premature vs full term).
+```{r, error=TRUE}
+library(tidyverse)
+getwd()
+births <- read.table("nc-births.txt", header=T, sep= "\t")
+A <- ggplot(births)+
+  geom_point(mapping=aes(x=weeks, y=weight, color=premature))+
+  labs(x="Weeks of Gestation", y="Birth Weight (lbs)", 
+       title = "Relationship between Gestational Age and Birth Weight", color="Birth Status", subtitle = "Data from North Carolina Births Dataset")+
+  scale_color_discrete(labels=c("Full Term", "Premature")) +
+  theme_bw()+
+    theme(plot.title = element_text(size = 13), plot.subtitle = element_text(size=10.5))
+
+A
+```
+
+### 3. Density plot
+A density plot showing the distribution of baby birth weights for smoking and non-smoking mothers. Use geom_rug to depict the marginal distributions.
+```{r}
+B <- ggplot(births)+
+  geom_density(mapping=aes(x=weight, fill=smoke, color=smoke), 
+               bw=0.23, alpha=0.5)+
+  labs(title= "Distribution of Baby Birth Weights for Smoking and Non-smoking Mothers",
+      x= "Baby Weight (lbs)", y= "Probability", subtitle= "Data from North Carolina Births Dataset", fill= "Smoking Status" ) +
+  guides(color="none")+
+  scale_fill_discrete(labels = c("Nonsmoker", "Smoking"))+
+  geom_rug()+
+  theme_bw()+
+  theme(plot.title = element_text(size = 13), plot.subtitle = element_text(size=10.5))
+B
+```
+
+### 4. Box plot
+A boxplot comparing birth weight for premature and full term babies, with mother’s smoking status indicated by color.
+```{r, error=TRUE}
+C <- ggplot(births)+
+  geom_boxplot(mapping=aes(x=premature, y=weight, color=smoke, fill=smoke),
+               alpha=0.68)+
+  labs(title="Birth Weights of Premature and Full Term Babies by Mother's Smoking Status",
+       subtitle = "Data from North Carolina Births Dataset",
+       x= "Term", y="Weight (lbs)", fill= "Birth Status", )+
+  scale_fill_discrete(labels= c("Nonsmoker", "Smoker")) +
+  scale_x_discrete(labels=c("Full Term", "Premature"))+
+  guides(color="none")+
+  theme_bw()+
+   theme(plot.title = element_text(size = 13), plot.subtitle = element_text(size=10.5))
+C
+
+```
+
+### 5. Scatterplot
+Draw a scatter plot showing the relationship between mothers age and fathers age. Look up how to use ggplot2::coord_fixed() to insure that the x- and y-axes have a fixed ratio, and modify the plot limits to include the origin. Color the points by birth status.
+
+```{r}
+D <- ggplot(births)+
+  geom_point(mapping=aes(x=fAge, y=mAge, color=premature), na.rm = T)+ #removed NA values
+  coord_fixed(ratio= 0.87, xlim = c(17, 47), ylim = c(15, 41)) + #edited ratio to reflect x and y axis limits from data and ratio to reflect y/x in data (26/30)
+  labs(title= "Relationship Between Parent Age and Prematurity",
+       subtitle = "Data from North Carolina Births Dataset",
+       x= "Mother's Age", y= "Father's Age", color= "Term Status") +
+  scale_color_discrete(labels= c("Full Term", "Premature")) +
+  theme_bw() +
+    theme(plot.title = element_text(size = 13), plot.subtitle = element_text(size=10.5))
+D
+```
+
+### 6. Cowplot practice
+Use the patchwork library to combine the previous four plots into a single 2 x 2 grid of plots, with labels A to D.
+```{r}
+library(cowplot)
+birth_grid <- plot_grid(A, B, C, D,
+          labels= c("A", "B", "C", "D"), rel_widths = c(2, 2), vjust=1
+          )
+birth_grid
+#I know the titles are pretty messy. I kept trying to find ways to get the individual plot titles smaller and I couldn't find any straight answers and it was taking a long time. I would love to go over that in class or in an email if possible. 
+```
+## Data Lunch Assignment
+Honestly the most valuable thing I learned from the data lunch on Thursday was the usefulness of the stacks. I had a social science/humanities background in college where physical books were a little more central. Now that I'm in stem, I still love wandering the stacks for plant anatomy pholios, so it was great to see how much that featured in the presentation!
+
+
