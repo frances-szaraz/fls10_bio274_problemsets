@@ -12,10 +12,12 @@ editor: source
 
 # Problems
 
-### 1. Graphic Example (come back to this)
-```{r}
+### 1. Graphic Example
+Locate a graphic in a publication that you think does not represent graphical excellence. Provide the reference and figure number. Download or grab a screenshot of the graphic and insert it into your homework notebook. Explain what is not great about the graphic and what you think could be done better.
 
-```
+I struggled to find a truly agregious one, but in figure 5a from the article below they use red and green colors for their bar graph. Because of how common red-green colorblindness is, I would just avoid that combo. 
+
+Causier, B., McKay, M., Hopes, T., Lloyd, J., Wang, D., Harrison, C. J., & Davies, B. (2023). The TOPLESS corepressor regulates developmental switches in the bryophyte Physcomitrium patens that were critical for plant terrestrialisation. The Plant Journal, 115(5), 1331-1344.
 
 ## Example plots 
 Using the NC Births dataset, generate the following plots. For each plot use appropriate readable axis labels, colors, etc.
@@ -97,5 +99,6 @@ birth_grid <- plot_grid(A, B, C, D,
 birth_grid
 #I know the titles are pretty messy. I kept trying to find ways to get the individual plot titles smaller and I couldn't find any straight answers and it was taking a long time. I would love to go over that in class or in an email if possible. 
 ```
-
+## Data Lunch Assignment
+Honestly the most valuable thing I learned from the data lunch on Thursday was the usefulness of the stacks. I had a social science/humanities background in college where physical books were a little more central. Now that I'm in stem, I still love wandering the stacks for plant anatomy pholios, so it was great to see how much that featured in the presentation!
 
