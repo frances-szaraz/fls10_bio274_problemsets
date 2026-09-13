@@ -1,6 +1,6 @@
 ---
-title: "Problem Set XX"
-author: "Your Name, NetID"
+title: "Problem Set 03"
+author: "Frances Szaraz, fls10"
 date: today
 date-format: iso
 format: 
