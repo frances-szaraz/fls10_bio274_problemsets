@@ -1,0 +1,97 @@
+---
+title: "Problem Set 04"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+# Problems
+
+### 1. Write a code block that uses count to get the counts of cases by mother’s smoking status and the baby’s term status (premature or full term). That is, we want the output to tell us four pieces of information
+
+```{r}
+library(tidyverse)
+births <- read.table("https://github.com/Bio723-class/example-datasets/raw/master/nc-births.txt", header=T, sep= "\t")
+```
+
+- how many non-smoking mothers had full term babies
+```{r}
+births |>
+  filter(smoke == "nonsmoker", premature == "full term") |>
+  count()
+```
+- how many non-smoking mothers had premature babies
+```{r}
+births |>
+  filter(smoke == "nonsmoker", premature == "premie") |>
+  count()
+```
+- how many smoking mothers had full term babies
+```{r}
+births |>
+  filter(smoke == "smoker", premature == "full term") |>
+  count()
+```
+- how many smoking mothers had premature babies.
+```{r}
+births |>
+  filter(smoke == "smoker" & premature == "premie")|>
+  count()
+```
+### 2. Use group_by and summarize to calculate the median weights of babies for all four combinations of term classification and mother’s smoking status.
+
+```{r, error=TRUE}
+births |>
+  group_by(smoke, premature) |> #grouping by 4 classifications
+  select(weight) |> #select the weight from 4 classifications
+  summarise(
+    weight=median(weight, na.rm =T)) #get the median weight from the four
+```
+## Switch to Penguins
+
+### 3. Slice is a dplyr function that allows you to index rows by their integer locations. Show how to use the seq function and slice to get every fifth row in the penguins data set.
+```{r}
+penguins <- penguins
+penguins |>
+    slice(
+      seq(from=0,to=344, by=5)) #select every fifth row of penguins
+```
+
+### 4. Read the help documentation for the dplyr function slice_sample and then write a pipeline uses group_by and slice_sample that selects 5 random individuals from each of the species in the penguins data set.
+```{r}
+penguins |>
+  group_by(species) |> #make the df grouped by species
+  slice_sample(n=5) #select 5 random individuals from each species
+```
+
+## Factors from continuous data
+Use the Yeast Colony Morphology data set to answer the following questions.
+
+### 5. Complete the following code to create an ordered factor with the categories “Low”, “Intermediate”, and “High”, indicating a coarse categorization of FLO11 expression as illustrated in the figure above:
+
+```{r}
+yeast <- read.csv("https://tinyurl.com/36h67mhm", header=T)
+ggplot(yeast)+
+  geom_histogram(mapping=aes(Flo11.expr))
+
+yeast |>
+  mutate(Flo11.group = cut(
+    Flo11.expr, 
+    breaks= c(0, 100000, 300000, 700000),
+    labels=c("Low", "Intermediate", "High"),
+    ordered_result=TRUE,)
+  ) |>
+  filter(!is.na(Flo11.group)) |>
+  ggplot(aes(x = Flo11.group, y = Flo11.expr)) + 
+  geom_point(alpha=0.5) + 
+  labs(x = "FLO11 Factor", y = "FLO11 Expression")
+```
+
+## Data Lunch Assignment
+Something I found useful from Jacob Levine's presentation on Thursday was the idea of using a quarto document for writing a manuscript. I'm still getting used to quarto, but I can definitely see the utility of a quarto document for needing to change a few things but not wanting to rewrite your entire code and configure it in the mansucript. 
+
+
