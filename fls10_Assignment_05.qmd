@@ -1,0 +1,148 @@
+---
+title: "Problem Set 05"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+# Assignment 05: Data Wrangling
+
+## Working with Gasch data
+### 1. Import the data, fixing any column naming issues
+```{r}
+#read in gasch dataset
+yeast <- read.csv("https://github.com/Bio724D/Bio724D_2024_2025/raw/refs/heads/main/data/gasch1k.csv", header=T)
+library(tidyverse)
+yeast <- yeast |>
+  rename(conditions ="X") #rename first column as conditions
+```
+
+### 2. Remove any columns (genes) that have more than 10 missing values (‘NA’)
+```{r, error=TRUE}
+NA_yeast <- yeast |>
+  select(where(~ sum(is.na(.)) > 10)) #there are a lot of NAs, so this worked
+yeast <- yeast |>
+  select(!where(~ sum(is.na(.)) > 10)) 
+#selected all columns where there are more than 10 NA values
+#I had to look up the ~ sum(is.na(.)) syntax up on google. 
+#I got to select(!(where(is.na() >10 ))) but had to find help after that
+```
+
+### 3. Subset the rows of the data set to include ONLY the experimental conditions that have time points on the scales of minutes (conditions with “min”, “minutes”, etc).
+```{r}
+yeast <- yeast |>
+  filter(grepl("min", conditions)) #also had to look this up, thank you stack exchange
+```
+
+### 4. Apply pivoting to create a “long” version of the data frame with “gene” and “expression” as their own columns.
+```{r}
+long_yeast <- yeast |>
+  pivot_longer(
+    cols = -(conditions),
+    names_to = "gene",
+    values_to = "expression")
+# I'm still having trouble understanding pivoting, but I think I got this. 
+#It would be helpful to go over in class if we have time
+```
+
+### 5. CHALLENGING/ADVANCED: See if you can come up with a strategy for extracting the time information from the experimental condition column. The inconsistency of the naming scheme makes this a difficult and frustrating task. A verbal description of what steps you’d take to solve this problem is sufficient. If you manage to write code to solve this, your string wrangling skills are already quite strong!
+
+```{r, error=T}
+#I'm going to write this out with some code
+#long_yeast |>
+  #separate_wider_delim(conditions, #I think you'd use this function
+                       #delim = ".", #this is where I'd struggle because there are different delimiters (. vs ..)
+                       #names = c("stress", "time"), #etc. but I'm not sure what a lot of these are
+  
+#I think splitting some of these into multiple different columns after grouping is the way to go?
+```
+
+### 6. Imagine a situation where you are working with data from a weather station. Each month, you receive a .csv file containing the latest data: one row for each day and 7 columns reporting the date, rainfall, minimum and maximum temperatures, etc. Because the data are always delivered in the same way, you decide to use bind_rows() to attach each month’s new data to your existing data frame. One month, you receive a .csv file that when merged generates a data frame with 11 columns instead of the expected 7. Upon examination of new .csv file, you discover that some of columns have been assigned slightly modified names.
+#### a. Why did this cause the merge operation to create additional columns?
+##### This created additional columns because the program didn't recognize the altered names from the new csv file and thought they were additional variables. The original variables present in the old .csv file might read as NA for the new data
+#### b. You could write some code to rename the columns before you merge each new data frame, and continue to use bind_rows() to append the data. However, this won’t protect you from future changes in column name.
+##### True!
+#### c. How could using a join rather than a merge avoid this kind of problem in the future? What specific join method would be appropriate for this situation? Which column(s) would you use for the join?
+##### Using a join instead of a merge would preserve the variable naming scheme that this research relies on when adding more observations. I'm not totally sure about this answer, but I was wondering whether a full join might be the best move here? Ideally you'd need to make sure your csv file is named properly before doing this. But a full join would keep all the data in the original and new documents, assuming that the variables you get don't change (which it sounds like they don't in this case).
+#### d. Having thought through these considerations, provide sample code that implements a join to append the weather data.
+
+master_weather (original large file containing all weather) 
+month_500_weather (this month's weather file with incorrect column names)
+view(long_data) #oops! We misspelled dtae, rianfall, and min_teml
+month_500_weather |> #correcting column names
+  rename(dtae ="date", rianfall ="rainfall", min_teml ="min_temp")
+full_join(master_weather, month_500_weather) #because columns are the same now, this keeps all observations I think
+
+#### e. Would this method of appending monthly data work no matter how the columns are named? Would it work if the columns kept the same names but were present in a different order? Would it work if additional columns were added to the monthly data files?
+##### No it would not work if the columns are named differently. I'm not sure about the order, but I think it would work as long as they are named the same. If more columns are added to the monthly data drop, I would pivot to using a left join because at that point I need to add variables, not just observations. 
+
+### 7. Joins provide a useful way to combine data from two different data frames. Joins are also very commonly used to extract specific information by drawing from two data frames at once. To do this using dplyr tools, you can follow a join with filter, arrange, and/or select to create powerful queries. Using the yeast_spellman-1998-expression.tsv file used in class answer the following:
+
+#### a. How many yeast genes that are expressed in the nucleus show a decrease in gene expression in the “alpha7” experiment? To answer that question, left join the two data frames as we did in class, then pipe the result into a filter for “nucleus” in column C, then pipe that result into a filter for <0 in column alpha7, then pipe that result into nrow(). Try it out! You should get 472.
+
+```{r}
+spellman <- read_tsv("https://raw.githubusercontent.com/Bio724D/Bio724D_2026_2027/main/data/spellman-1998-expression.tsv")
+go <- read_tsv("https://github.com/Bio724D/Bio724D_2026_2027/raw/main/data/go_slim_mapping.tab", col_names = F)
+spellman <- rename(spellman, gene_ID=...1)
+#modify GO dataset as in class
+go <- select(go, X1, X2, X4, X5, X7)
+go <- rename(go, gene_ID=X1, gene_name=X2, GO_cat=X4, GO_term=X5, gene_type=X7) 
+#rename uninformative columns
+go_wide <- pivot_wider(go, names_from = GO_cat, values_from = GO_term)
+go_wide
+# left join to add GO terms to every gene
+spellman_GO_leftjoin <- left_join(spellman, go_wide)
+spellman_GO_fulljoin <- full_join(spellman, go_wide)
+
+
+#filter for nucleus in column c 
+spellman_GO_leftjoin |>
+    filter(grepl("nucleus", C)) |>
+  filter(alpha7 <0) |>
+  nrow() #okay I got 1168 which is not the answer that was shouted out but for the life of me I'm not sure what I did incorrectly
+#alternatively, I filtered this way -> filter(C == "nucleus) and got 237 which is also not correct
+```
+
+#### b.Now use this approach to answer a few more questions. For each, write the entire process as a single pipe rather than a sequence of individual commands.
+
+##### c. How many ribosomal RNA genes increase in expression in both experiment alpha7 and alpha14? (Hint: filter for “rRNA_gene” in column gene_type.)
+
+```{r}
+ spellman_GO_leftjoin |>
+   filter((grepl("rRNA", gene_type))) |> 
+    filter(alpha7 >0 | alpha14  >0) |>
+  nrow()
+
+#I keep getting 0 for this which I don't think is true judging on the next question.
+```
+
+#### d. Which ribosomal RNA gene decreased in expression the most in experiment alpha7?
+```{r}
+#Okay I did not get any rows that matched that description in the last code
+#but here's this question for genes that are silenced? Which is present in that column
+spellman_GO_leftjoin |>
+   filter((grepl("silenced", gene_type))) |> 
+   slice_min(alpha7) #this one was YCL067C? 
+#Sorry I know this wasn't the question, but hopefully this shows the type of concept we're practicing?
+
+```
+
+#### e. How many genes that are not expressed in the nucleus increased in expression in alpha7 and decreased in expression in alpha14?
+```{r}
+spellman_GO_leftjoin |>
+  filter(!grepl("nucleus", C)) |> #selecting all rows except the nucleus ones
+  filter(alpha7 >0 & alpha14 <0) |> #rows increase in alpha7 and decrease in alpha14 
+  nrow() #497 genes?
+
+
+```
+
+## Data Lunch Assignment
+Something I learned from the presentation on Thursday was how the DCC access works. Although I wish we had spent a little bit of time on how to actually access resources, I assume we'll be doing that when we cover bash in this class?
+
+
+
