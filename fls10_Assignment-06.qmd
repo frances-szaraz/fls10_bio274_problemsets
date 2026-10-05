@@ -1,0 +1,56 @@
+---
+title: "Problem Set 06"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+# Problems: More ggplot2
+
+### 1. Locating graphical excellence
+
+Locate a graphic in a publication that you think represents graphical excellence. Provide the reference and figure number. Download or grab a screenshot of the graphic and insert it into your homework notebook. Explain why you think the graphic is excellent and what it conveys. If there are any modifications or changes you would implement to improve it even further, explain those as well.
+
+One figure that I think represents graphical excellence would be figure 1 from this reference:
+
+Wang, P., Liao, H., Zhang, W., Yu, X., Zhang, R., Shan, H., ... & Kong, H. (2015). Flexibility in the structure of spiral flowers and its underlying mechanisms. Nature Plants, 2(1), 15188.
+
+![](https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fnplants.2015.188/MediaObjects/41477_2016_Article_BFnplants2015188_Fig1_HTML.jpg?as=webp){width="417" height="568"}
+
+I don't know how groundbreaking it is, but I feel like they do a good job orienting a viewer to 1) what their phenotype of interest is (spiral flowers) 2) how it differs from the better understood phenotype (whorled flowers) and 3) what the developmental and morphological consequences are of exhibiting one or the other. I think in it's really important to be able to visualize morphology in both quantitative and qualitative terms (especially in evo-devo), and I just think this figure tells a compelling story (extra points for a consistent color palette for each organ type). My one piece of critique is the lack of labeling; they explain each of the subdiagrams/figures in the figure captions, but I might personally add some more info.
+
+### 2. Heatmap practice
+
+Using the data below, create a heatmap depicting covid deaths on average per 100K people, over time for US states. Filter out non-states (e.g. territories, protectorates) except for the District of Columbia. Make sure to use an appropriate color scale for the type of data depicted.
+
+Okay, this map doesn't look exactly like the one in the image (the tiles look a little chunky). Any idea how to fix that? I was working on it for a while and couldn't get anywhere with that. 
+
+```{r, error=TRUE}
+covid <- read.csv("https://github.com/Bio724D/Bio724D_2024_2025/raw/main/data/nytimes-covid-data-us-states_2022-02.csv")
+#filter out non-states. I was too lazy to make my own vector of 50 states so thankfully state.name already exists
+library(tidyverse)
+covid <- covid |> filter(state %in% state.name | state == "District of Columbia")
+#Heatmap
+
+covid <- covid |>
+  separate_wider_delim(date, delim = "-", names = c("year", "month", "day")) |>
+  mutate(dates = paste(year, month, sep = "-"))
+
+ ggplot(covid) +
+  aes(x = dates, y = state, fill = deaths_avg_per_100k) +
+  geom_tile(aes(fill = deaths_avg_per_100k)) +
+  scale_x_discrete(breaks = c("2020-01", "2020-07", "2021-01", "2021-07", "2022-01"))+
+   theme(axis.text.y = element_text(size = 7))+
+   scale_fill_gradient(low = "white", high="red")
+
+
+```
+
+## Data lunch
+Something useful I learned was about the project! I'm excited to start looking through papers I like for figures. I'm curious to see how this goes because a lot of the data in papers I read is very visual and qualitative (lots of anatomy), so I bet people get creative. 
+
+
