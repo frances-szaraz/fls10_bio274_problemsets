@@ -1,0 +1,110 @@
+---
+title: "Problem Set 07"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+# Problems
+
+### 1. 
+
+Demonstrate how to wrangle the Microscope_original_data.csv in a “tidy” form, to match the “clean” version of the data shown at microbescope_clean.csv
+
+```{r}
+library(tidyverse)
+dirty_microbes<- read.csv("https://github.com/Bio724/Bio724-Example-Data/raw/main/Microbescope_original_data.csv")
+
+profesh_microbes <- read.csv("https://raw.githubusercontent.com/Bio724D/Bio724D_2025_2026/main/data/microbescope_clean.csv")
+
+#rename the diseases column
+working_microbes <- rename(dirty_microbes, disease=X)
+
+#remove percentages in case fatality rate olumn
+working_microbes <- working_microbes |>
+  mutate(case.fatality.rate = parse_number(case.fatality.rate))
+#keep anthrax, remove metadata. for some reason, slice would remove anthrax
+working_microbes <- working_microbes[-1,]
+#rename columns
+working_microbes <- rename(working_microbes, case_fatality_rate=case.fatality.rate)
+working_microbes <- rename(working_microbes, average_basic_reproductive_rate=average.basic.reproductive.rate)
+working_microbes <- rename(working_microbes, primary_mode_of_transmission= primary.mode.of.transmission)
+working_microbes <- rename(working_microbes, pathogen_type= pathogen.type)
+#fix mode of transmission, thank you google
+working_microbes <- working_microbes |>
+    mutate(primary_mode_of_transmission = na_if(primary_mode_of_transmission, ""))
+
+#select my columns!
+my_microbes <- working_microbes |>
+  select(disease, case_fatality_rate, average_basic_reproductive_rate, pathogen_type, primary_mode_of_transmission)
+
+head(my_microbes)
+```
+
+
+### 2. 
+If you wrangled your data correctly, you should be able to reproduce the Microbescope plot using the code from last week’s class. Demonstrate this here.
+
+```{r, error=TRUE}
+#some packages
+library(tidyverse)
+library(RColorBrewer)
+
+# ggplot2 extensions
+library(ggrepel)
+library(GGally)
+library(plotly)
+
+# packages requiring extra installation steps
+library(ggmagnify)
+library(ggtree)
+
+# data
+library(palmerpenguins)
+
+# tree making
+library(ape)
+
+my_colors <- c("#335060","#9d9353","#e13698","#37251e",
+               "#81aea3","#ff8106","#888888", "firebrick")
+
+my_microbes |>
+  drop_na() |>
+  filter(average_basic_reproductive_rate < 20) |>
+  ggplot(aes(x = average_basic_reproductive_rate,
+             y = case_fatality_rate, 
+             shape = pathogen_type,
+             color = primary_mode_of_transmission)) +
+  # draw background rectangles
+  geom_rect(aes(ymin=0, ymax=1,xmin=-1,xmax=21), 
+            alpha=0.003,color='#D3D3D3', linetype="dashed") +
+  geom_rect(aes(ymin=20, ymax=50,xmin=-1,xmax=21), 
+            alpha=0.003,color='#D3D3D3', linetype="dashed") +  
+  # draw points
+  geom_point(size=4, alpha=0.6) + 
+  scale_color_manual(values = my_colors) +
+  # draw labels
+  geom_text_repel(aes(label=disease), 
+                  size = 4,
+                  force = 1,
+                  force_pull = 2) +  
+  scale_y_sqrt(breaks=c(0,0.1,1,seq(10,100,10)),
+               minor_breaks = NULL, 
+               sec.axis = dup_axis(name = "",
+                                   breaks = c(0.2, 8, 35, 80),
+                                   labels = c("Less deadly", "Quite deadly", "Deadly", "Extremely Deadly"))) +
+
+  coord_cartesian(xlim = c(0,20)) +
+  labs(x = "Contagiousness: R0",
+       y = "Deadliness: Case fatality rate (%)") +
+  
+  theme_bw() +
+  theme(legend.position = "top", legend.background = element_rect(size = 0.5, colour='grey')) +
+  guides(color = guide_legend(title = "Primary Mode of Transmission"),
+         shape = guide_legend(title = "Pathogen Type")) 
+```
+
