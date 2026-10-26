@@ -1,0 +1,81 @@
+---
+title: "Problem Set 08"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+
+# Problems
+
+Note: I know this is already late and (in my opinion) not even worth the half completion credit because of how little code I was able to generate. I am going to send a separate email about making an appointment, but I really hit a road block with this assignment and wasn't able to get through a bunch of the problems. I think I was able to get some regex patterns to work but actually integrating them into codeblocks and changing parts of the dataframe was taking really long. I won't have time to work on this assignment tomorrow before the 48 hr deadline, so I'm turning it in now pretty incomplete. Again, I get that this is probably not sufficient! Sorry!
+
+### 1.
+
+Two experiments include annotations about heat shock treatments. Your task is to make the descriptions of samples from these heat shock experiments consistent by changing the ones beginning with “heat.shock…” and “Heat.Shock…” to “Heat.shock…”.
+
+```{r}
+#read in gasch dataset
+yeast <- read.csv("https://github.com/Bio724D/Bio724D_2024_2025/raw/refs/heads/main/data/gasch1k.csv", header=T)
+library(tidyverse)
+yeast <- yeast |>
+  rename(conditions ="X") #rename first column as conditions
+yeast <- yeast |>
+  mutate(str_replace_all(string = yeast$conditions, pattern = '[hH]eat.[sS]hock', replacement = 'Heat.shock')) |>
+  relocate(`str_replace_all(...)`) |>
+  rename(sample = `str_replace_all(...)`)
+yeast <- yeast |> select(-conditions)
+
+```
+
+### 2.
+
+Many of the experiments involves samples from several time points. Although the units are often in minutes, some descriptions present this as “min” and others as “minutes”. Make descriptions of time consistent by changing every instance of “minutes” to “min”.
+
+```{r, error=TRUE}
+yeast <- yeast |>
+  mutate(sample = str_replace_all(string = yeast$sample, pattern = 'minutes', replacement = 'min'), keep= "all")
+```
+
+### 3.
+
+The descriptions that start with “YPD” contain a mix of time points in units of “h” (hours) and “d” (days). Write code to convert the “d” time points into hours and update the units to reflect this change. YPD.2.d.ypd.2 - starts with YPD.#.d.ypd.2 - divide first number by 24 and change d to y
+
+```{r, error=T}
+yeast2 <- yeast |>
+  str_replace(string = sample, pattern= "^YPD(\\.|\\.stationary\\.phase\\.)\\d{1,2}\\.d", replacement = "^YPD(\\.|\\.stationary\\.phase\\.)\\h{1,2}\\.d")
+  #i spent a really long time on this and just couldn't get the code to run for replacing the h. I was also struggling to get the string to split apart. I tried using as.numeric but I just couldn't get it to work here. I'd really appreciate if we go over the answers in class!
+
+```
+
+### 4.
+
+To make it simpler to find all the samples related to the same experimental condition, create a new column called condition and move it next to the description column. For every sample that involves a temperature shift, assign the string “temp_shift” in the condition column. Note that temperature shifts are described in several different ways: “Heat.shock”, “37C.to.25C”, “21.to.37” (note: no “C”), “29C.to.33C”, “29C..1M.sorbitol.to.33C” (note: two dots at one location).
+
+```{r, error=T}
+
+#commenting this out because I'm pretty lost honestly
+yeast2 <- yeast |>
+  mutate(conditions = NA, .after = sample) |>
+  #above will create a new column with NAs, before populating with temp shifts for each one I need
+  filter(str_detect(sample, "Heat.shock|\d+[C?]\\.to\\.\d+[C?]|\d+[C?]\\.{2}\d+M\\.sorbitol\\.to\\.\d+[C?]")) #|>
+# then filtering for rows in sample that match the regex pattern I tried to make
+#from here, I'd need to change only specific rows in sample that match this regex pattern but I'm not sure quite how to do that or if I approached this the wrong way.
+
+```
+
+### 5.
+
+Two experiments involved exposure to dithiothreitol (DTT). Samples ending in “.1” and “.2” are from the two separate experiments. There are a number of inconsistencies in the descriptions: (1) the condition is described as either “dtt” or “DTT”; (2) this appears at different positions within the description; (3) the concentration of DTT is listed for experiment 1 but not experiment 2 even though both used the same concentration; and (4) the samples from experiment 1 all begin with “X2.”. First, assign the string “DTT_exposure” to the condition column. Second, fix the inconsistencies in the descriptions in the sample column in a way that makes the most sense to you.
+
+```{r, error=T}
+#commenting out again
+yeast2 |>
+  mutate(conditions = if_else(sample == grepl(sample, "dtt"), paste0(conditions, "DTT_exposure"), conditions))
+#if i were to do this, I would need to change the values of column:conditions based on the presence of DTT or dtt in column:sample. I tried using grepl for this but I don't think I have the syntax right. I found this codeblock with the paste0 from substack and google AI but I wasn't able to get it to run correctly. 
+#for the next part, if I were to fix the descriptions in the sample column, I would probably use regex to select anything that has dtt (case insensitive) and because they all have the same concentration, just remove that.
+
+```
