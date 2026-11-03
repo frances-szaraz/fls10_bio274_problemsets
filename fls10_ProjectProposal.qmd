@@ -1,0 +1,47 @@
+---
+title: "BIO724D Project Proposal"
+author: "Frances Szaraz, fls10"
+format: html
+editor: visual
+---
+
+## Project Proposal
+
+### Publication
+
+Zahid S, Schulfer AF and Di Stilio VS (2023) A eudicot MIXTA family ancestor likely functioned in both conical cells and trichomes. Front. Plant Sci. 14:1288961. doi: 10.3389/fpls.2023.1288961
+
+### Figures to reproduce
+
+I am planning to reproduce Figure 4, which details differential gene expression analyses between virus induced gene silencing (VIGS) vectors of *Thalictrum thalictroides* (Ranunculaceae). The silenced gene, *TthPMX*, is important for epidermal development in land plants. By assessing its function in *T. thalictroides*, which belongs to a basal eudicot clade, the authors hoped to better understand the evolution of epidermal patterning across the eudicots (\>70% of flowering plants). I haven't worked with RNA-seq data before, but I'm going to need to for my dissertation (which will also hopefully include VIGS).
+
+The first figure in the panel (4A) compares reads of the gene of interest (*TthPMX* in transcripts per million) in both VIGS vectors and empty vectors (EV) to housekeeping genes. This figure mostly serves as a validation that the VIGS experiment was successful in knocking down function of *TthPMX.* The second figure (4B) is the one I expect to have the most challenges with. It shows a volcano plot of significantly upregulated and downregulated differentially expressed genes (DEG) between EV and VIGS vectors. The authors published their raw sequence reads on NCBI's SRA, which is what I assume they are using for this plot. If creating this plot is feasible with that data for someone at my experience level, I'll try and do that (with probably some office hours help). If not, I'd recreate one (or both) of the bar charts in Figure 2(C & D) which demonstrate changes in trichome height between VIGS and EV plants (2C), and decreased expression of the *TthPMX* gene in VIGS constructs relative to empty and control vectors. The final figure I'm going to recreate is figure 4C, which is a comparison of the top 30 DEG between *TthPMX* VIGS vectors and EVs.
+
+### Data Availability:
+
+Link to Dryad repository: <https://datadryad.org/dataset/doi:10.5061/dryad.tdz08kq5k#methods>
+
+Datasets are in this excel workbook: <https://datadryad.org/downloads/file_stream/2990558>
+
+Link to NCBI SRA: <https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1030785>
+
+Figure 4A: This data would come from the second to last excel sheet from the workbook above titled 'Tth VIGS RNA-seq validation'
+
+Figure 4B: See concerns about working with raw sequence data, but I believe this data would primarily come from comparing the reads in the SRA archive.
+
+Figure 4C: This data would come from the last excel sheet from the workbook above titled 'RNA-seq Significant DEGs'
+
+### Proposal Outline:
+
+- This data will require some wrangling, as the excel workbook is certainly not in tidy format ( e.g. different dataframes in a single sheet separated by spaces).
+
+  - My first step will be wrangling the necessary sheets from the excel workbook posted above to put into tidy format for ggplot visualizations.
+  - From what I can tell, this shouldn't be too hard everything except for the volcano plot
+
+- A lot of what I'll be doing is making sure the aesthetics and labels match, especially for the heatmap
+
+- For the bar charts showing expression, I'd use geom_bar. For the volcano plots, I'd use geom_point and for the heatmap of DEG, I'd use geom_tile.
+
+- I would say the biggest challenge for this project would be issues with cleaning through the raw SRA data for the volcano plot (see above). I can also see challenges constructing the phylogenetic analysis on the left side of the heatmap.
+
+  - I anticipate that the data wrangling difficulty will vary depending on the figure within the panel. I'd say probably for the volcano plot, it will be around a 7 or 8/10, but the heatmap will be closer to a 6/10. The visualizations will be a little easier, hopefully a 4 or 5/10.
