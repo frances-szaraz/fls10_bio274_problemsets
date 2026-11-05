@@ -1,0 +1,222 @@
+---
+title: "Problem Set 09"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+#### Note: In my quarto document, this is not throwing any errors. However, when it's rendered it throws a bunch. I am really not sure why this is, but the quarto document should be okay. I had a lot of problems with this homework set as you will see, even despite the extension. 
+
+
+# Problems
+
+### 1. 
+Write a for-loop to read each of the files in the poems_corpus directory, returning a list with four character vectors containing: (1) the authors first names; (2) authors last names; (3) poem/song title; (4) text of the poem/song.
+
+HINT: use the list.files function to get a list of all the files in a directory:
+
+poem_files <- list.file(path='/path/to/poems_corpus', 
+                        pattern="*.txt",
+                        full.name = TRUE)
+
+```{r}
+library(tidyverse)
+
+poem_files <- list.files(path="/Users/fszaraz/Downloads/BIO724/20261027_class09/poem_corpus", 
+                        pattern="*.txt",
+                        full.name = TRUE)
+
+poem_info <- list(name = character(0), surname = character(0), title = character(0), text = character(0)) #code suggestion from Helen 
+
+for (i in poem_files) {
+  current_poem <- read_file(i)
+  only_poems <- str_remove(basename(i), "\\.txt$")
+  current_name <- str_split_i(only_poems, "_", 1)
+  current_surname <- str_split_i(only_poems, "_", 2)
+  current_title <- str_split_i(only_poems, "_", 3)
+  
+  poem_info[["name"]] <- c(poem_info[["name"]], current_name)
+  poem_info[["surname"]] <- c(poem_info[["surname"]], current_surname)
+  poem_info[["title"]] <- c(poem_info[["title"]], current_title)
+  poem_info[["poem"]] <- c(poem_info[["poem"]], current_poem)
+}
+
+poem_info
+#I really struggled with this one, a lot of this is with help from Helen Brush
+```
+
+### 2. Create an empty data frame with the following column names and types and assign it the variable name poems_df:
+first_name (character)
+last_name (character)
+title (character)
+stanza (integer)
+num_lines (integer)
+num_words (integer)
+num_alpha (integer)
+num_punct (integer)
+
+
+```{r, error=TRUE}
+poem_df <- data.frame(name = character(10), surname = character(10), title = character(10), stanza = integer(10), num_lines = integer(10), num_words = integer(10), num_alpha = integer(10), num_punct = integer(10))
+```
+
+### 3. 
+First reading in the function from class
+
+```{r}
+#poem function from class
+get_stanzas <- function(poem) {
+  # input: a single string representing one or more stanzas, 
+  #        stanzas separated by newlines
+  # output: a vector of strings, each string representing a stanzas
+  stanzas <- str_split_1(poem, "\n\n")
+  return (stanzas) # return the vector of stanzas
+}
+
+count_lines <- function(stanza) {
+  # input: a single string representing a single stanza
+  #         each line separated by a newline
+  # output: an integer giving the number of lines in the stanza
+  lines <- str_split_1(stanza, "\n")
+  return (length(lines))
+}
+
+count_words <- function(stanza) {
+  # input: a single string representing a single stanza
+  # output: an integer giving the number of words in the stanza
+  words <- 
+    stanza |> 
+    str_squish() |>
+    str_split_1("\\s")
+  
+  return (length(words))
+}
+
+count_alphabetical<- function(stanza) {
+  # input: a single string representing a single stanza
+  # output: an integer giving the number of alphabetical characters in the stanza
+  return (str_count(stanza, "[:alnum:]"))
+}
+
+count_punctuation <- function(stanza) {
+  # input: a single string representing a single stanza
+  # output: an integer giving the number of punctuation characters in the stanza
+  return (str_count(stanza, "[:punct:]"))
+}
+
+
+analyze_poem <- function(poem) {
+  # input: a single string representing one or more stanzas, 
+  #        stanzas separated by newlines
+  # output: a data frame, each row representing a stanza and the corresponding
+  #        metrics calculated above
+  
+  df <- tibble(
+    stanza = integer(),
+    num_lines = integer(),
+    num_words = integer(),
+    num_alpha = integer(),
+    num_punct = integer()
+  )
+  
+  # extract the stanzas
+  stanzas <- get_stanzas(poem)
+  
+  # iterate over the stanzas with a for-loop
+  # growing the data frame by one row at a time
+  for (i in 1:length(stanzas)) {
+    df <-
+      df |>
+      add_row(
+        stanza = i,
+        num_lines = count_lines(stanzas[i]),
+        num_words =  count_words(stanzas[i]),
+        num_alpha = count_alphabetical(stanzas[i]),
+        num_punct = count_punctuation(stanzas[i])
+      )
+  }
+  return(df)
+}
+
+```
+
+Write a for-loop to iterate over the vectors you created in Problem 1 in parallel. 
+
+Apply the analyze_poem function to the text of each poem, and use mutate to add author and title information to the output of analyze_poem. 
+
+Merge each resulting data frame into poems_df using the dplyr::bind_rows.
+```{r, error =T}
+#read in the analyze poem function from class above
+
+poem_analyses <- list()
+
+#now I've made all the separate dataframes (painfully)
+#need to add author and title information to each one
+for (i in 1:length(poem_info)) { 
+poem_analyses[[i]] <- analyze_poem(poems[i])
+poem_analyses[[i]] <- mutate(poem_analyses[[i]], 
+title = poem_info$title[i], .before = 1)
+poem_analyses[[i]] <- mutate(poem_analyses[[i]], 
+author = poem_info$surname[i], .before = 2)
+}
+poem_analyses
+
+print(poem_analyses)
+#okay praise be each dataframe has info
+all_poems <- bind_rows(poem_analyses)
+poem_df <- as.data.frame(all_poems)
+poem_df
+```
+
+### 4. 
+Using the output of Problem 3, add the following metrics (per stanza) to the data frame:
+
+word_complexity – the average number of alphanumeric characters per word
+punct_density – the average number of punctuation characters per line
+```{r, error = T}
+
+poem_df <- poem_df |>
+  mutate(word_complexity = (num_words/num_alpha)) |>
+  mutate(punc_density = (num_punct / num_lines))
+
+```
+
+### 5. 
+On a per poem basis (hint: group_by), generate a derived data frame with the following:
+stanza_complexity – the average word_complexity for the poem as a whole
+poem_complexity – the number of stanzas times the stanza complexity
+punct_metric – the median punct_density for the poem as a whole
+
+```{r, error = T}
+grouped_poems <- poem_df |>
+  group_by(title)
+
+stanza_complexity <- grouped_poems |>
+  summarise(stanza_complexity = mean(word_complexity))
+
+punct_metric <- grouped_poems |>
+  summarise(punct_metric = median(punc_density))
+
+#poem_complexity <- grouped_poems |>
+  #summarise(poem_complexity = sum(as.numeric(stanza) * stanza_complexity))
+# this was the one that I could not get. I went to substack and google ai, but couldn't shake the error. I think this is because stanza is non-numeric but I wasn't able to fix it by coercion.
+joined_poems <- left_join(punct_metric, stanza_complexity, by = join_by(title))
+joined_poems
+```
+
+###. 6. 
+What are the top three poems in terms of poem_complexity? What are the top three poems in terms of stanza_complexity?
+I wasn't able to compute poem complexity, but Circle Game had the highest stanza complexity for. I have also realized at this point that something happened in my pipeline and i am missing a bunch of poems in my dataframe. I have no idea what happened, I cannot diagnose the issue for the life of me after rerunning all my code. I  have been working on this assignment for so long that I need to turn in at this point so I can start working on the next assignment, but I have 0 idea where that issue is coming from. So sorry. 
+
+###. 7 
+Which author’s poems have the smallest punct_metric?
+See above with issues in my list. But I had A Litany for Survival as the smallest here. 
+
+
+
+
+
+
