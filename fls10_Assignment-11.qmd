@@ -1,0 +1,96 @@
+---
+title: "Problem Set 11"
+author: "Frances Szaraz, fls10"
+date: today
+date-format: iso
+format: 
+  html:
+    embed-resources: true
+editor: source
+---
+# Problems
+Sorry this is late! I have no excuse I just forgot about it :(
+
+### Pre-Problem Prep
+
+```{r}
+# load packages
+library("DBI")
+library("duckdb")
+
+# establish a connection to the database
+con <- DBI::dbConnect(
+  drv = duckdb::duckdb(),
+  dbdir = "birding.db",
+  read_only = TRUE
+)
+
+# tell knitr about the connection
+knitr::opts_chunk$set(connection = "con")
+```
+
+```{sql duckdb-pkg-install, connection=con, include=FALSE, silent = TRUE}
+-- only run this code chunk once
+INSTALL icu;
+SET default_collation = 'nocase';
+PRAGMA show_tables;
+--PRAGMA table_info('observations');
+PRAGMA table_info('locations');
+```
+
+### 1. 
+The Bat Falcon is a predator of small vertebrates and large insects whose range extends from southern Mexico to northern Argentina. What country was Greg in the third time he saw a Bat Falcon? You could construct a single, rather complicated query to get the answer, but for one-off questions like this, it’s usually quicker to break the problem down into several simple and separate queries. In this case, you can get the answer using queries to the species, observations, and locations tables, in that order. Show the three simple queries that uncover the answer.
+```{sql, squery-1, connection=con}
+--queries to the species
+
+SELECT location_name, date_observed  
+FROM observations
+WHERE species_scientific = 'Falco rufigularis'
+ORDER BY date_observed ASC;
+
+--Greg was in Gareno, which is in Ecuador! 
+```
+
+### 2. 
+The Ramphastidae is a colorful family of birds restricted to the Neotropics that includes the toucans and their relatives. Construct a single query that returns all of the genera in the Ramphastidae, as well as the number of species in each genus.
+```{sql, squery-2, connection=con}
+-- there were no extinct species/genera when I looked so i limited to living species 
+SELECT 
+  genus_scientific AS genus,
+  l_spp_p_gen AS 'number of species',
+  family_scientific
+FROM genera
+WHERE
+  genus_scientific IN (       
+    SELECT genus_scientific      
+    FROM genera
+    WHERE family_scientific = 'Ramphastidae'
+  )                            
+GROUP BY
+  family_scientific,
+  genus_scientific,
+  l_spp_p_gen,
+  authority
+ORDER BY
+  genus_scientific
+;
+```
+
+### 3. 
+What was the day that Greg recorded the greatest diversity of bird species? Where in the world was he on this epic day? (A) First, write a single query that returns the date on which the largest total number of species was observed. (B) Next, write a separate query that returns all of the locations on that day where an observation was recorded. Use aliases to make the meaning of the columns clear.
+```{sql, squery-3, connection=con}
+
+--(A) Get the date containing the highest number of observations
+SELECT date_observed, COUNT(*) AS observations        
+FROM observations
+GROUP BY date_observed               
+ORDER BY COUNT() DESC       
+LIMIT 1 ;
+-- 120 observations on december 08 2020
+
+--(B) Next, write a separate query that returns all of the locations on that day where an observation was recorded
+SELECT location_name AS 'birding locale', individuals AS 'BIRDS!!', date_observed
+FROM observations
+WHERE date_observed = '2020-12-08';
+-- I think you were in Ecuador!! Paz de las and Mindo
+```
