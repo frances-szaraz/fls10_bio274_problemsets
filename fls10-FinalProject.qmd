@@ -1,0 +1,213 @@
+---
+title: "BIO724 Final Project"
+author: "Frances Szaraz, fls10"
+format: html
+editor: visual
+---
+
+## BIO724 Figure Recreation
+
+### Final Project Fall 2026
+
+For this project, I am recreating Figure 4C in Zahid et al (2023), with the task to find ways to improve the figure.
+
+Full citation: Zahid S, Schulfer AF and Di Stilio VS (2023) A eudicot MIXTA family ancestor likely functioned in both conical cells and trichomes. Front. Plant Sci. 14:1288961. doi: 10.3389/fpls.2023.1288961
+
+![](images/zahid_image.png){fig-align="left" width="419"}
+
+Before I get started, I'm going to mention several things about the data. First, it is difficult to see in the screenshot I provided here, but I am fairly sure the top dendrogram was connected after generating the heatmap. When zoomed in, you can see the pixels don't completely line up:
+
+![](images/dendro.png){fig-align="left" width="448"}
+
+I only bring this up because tidyheatmap did not allow me to use samples (39, 25, etc.) as a grouping value without messing up the treatment (VIGS vs CTRL) grouping. When grouping with treatment only, the dendrogram doesn't connect. I left the top unconnected dendrogram off of the figure, but it can be placed back on the figure with an order_columns = TRUE argument within the heatmap. I think the original publication may have had this issue too and just connected them after the figure was created. I left a comment showing how to create the top dendrogram, but I'm not sure it really conveys much necessary information and I think it makes the figure look messier than needed.
+
+```{r}
+#install/read packages needed
+library(tidyverse)
+library(devtools)
+library(tidyHeatmap)
+library(circlize)
+library(ComplexHeatmap)
+```
+
+#### Data Reading and Wrangling
+
+To start, I read in the file they used, I am going to put in my wiki!
+
+For the sake of complete accountability, I did change the names of the genes in the original excel file to what they are in the figure. The changes are quite small, very specific, and don't apply to all the genes. It was a lot easier to change them in excel, because I could see them side by side. I also numbered the 'hypothetical protein' and 'uncharacterized' because tidyheatmap did not like the duplicated values.
+
+```{r}
+#Data Processing
+vigs <- read.csv("/Users/fszaraz/Downloads/Zahid_Schulfer_and_Di_Stilio_FPS_2023_dataset.csv")
+
+
+#remove extra columns at the end and columns not used in heatmap (pval, padj)
+#I also renamed Annotation as gene because that was more intuitive
+tidy_vigs <- vigs |>
+  select(-starts_with("X")) |>
+  drop_na()
+tidy_vigs <- tidy_vigs |>
+  select(-pvalue) |>
+  select( -padj)
+tidy_vigs <- rename(tidy_vigs, gene = Annotation)
+
+```
+
+#### Pivoting and Changing Columns
+
+To get this into the format that tidyheatmap uses, I pivoted to long format. I also calculated log2fold change. In the figure caption, they report the color scale as indicating the expression levels (log2 fold change) relative to TRV2-EV controls. However, the column in the csv file titled 'log2foldchange' has a single value for each gene. It wasn't clear to me how they got that log2fold change value and whether it was a summary of the differences across each of the vectors. To replicate their figure, I calculated log2fold change for each of the vectors' expression values before creating the heatmap.
+
+```{r}
+#pivoting and changing columns
+vigs_long <- tidy_vigs |>
+  pivot_longer(
+  cols = starts_with(c("VIGS", "EV")),
+  names_to = "sample",
+  values_to = "expression"
+) |>
+  mutate(treatment = str_extract(sample, "^[A-Za-z]+")) |>
+  mutate(expression_log2foldchange = log2(expression + 1)) |>
+  #I haven't calculated log2fold change for this type of data, so I looked up the reasoning of the function using google AI, which suggested adding +1 to avoid -infinity. 
+  mutate(sample = str_remove_all(sample, "VIGS")) |>
+  mutate(sample = str_remove_all(sample, "EV")) |>
+  mutate(treatment = str_replace_all(treatment, "EV", "CTRL (EV)"))
+```
+
+#### Creating the Figure
+
+Because my task was to improve the figure, I made a few changes. For one, I thought it was more valuable for the dendrogram to display the CTRL vs VIGS labels, rather than the individual samples. I put those on the bottom of the figure. To make it clearer, I changed the column name to specify that these were sample vectors. I thought the dendrogram at the top, which is added by default, looked kind of messy and also didn't relay much useful information. I removed it for my final figure, but kept the dendrogram showing hierarchical clustering of the genes on the left.
+
+```{r}
+#noticed some white spaces in my gene names
+vigs_long <- vigs_long |>
+  mutate(gene = str_squish(as.character(gene)))
+
+vigs_hm <- 
+  vigs_long |>
+  heatmap(
+        .column = sample,
+        .row = gene,
+        .value = expression_log2foldchange,   
+        scale = "none",
+        palette_value = c("#5577AB", "#F9F6C8", "#CF443A"),
+        row_title = "",      
+        column_title = "Sample Vectors",
+        column_names_rot = 0,
+        column_names_gp = gpar(fontsize = 7),
+        rect_gp = grid::gpar(col = "#969CA7", lwd = 0.7),
+        cluster_rows=TRUE,
+        cluster_columns=FALSE, #An argument of TRUE will show the top dendrogram 
+        row_names_gp = grid::gpar(fontsize = 7.6, col = "black"), 
+        heatmap_legend_param = list(border = FALSE, title = "", 
+        grid_width = unit(3, "mm"),
+        labels_gp = gpar(fontsize = 7), at = 0:12,
+        labels = c("0", "1", "2", "3", "4",  "5", "6", "7", "8", "9", "10", "11", "12"))) |>
+        annotation_group(treatment, palette_grouping = list(c("#4DBBD5", "#E64B35")),
+        show_group_name = FALSE)
+#move legend to the left with ComplexHeatmap()
+  vigs_hm_final <- vigs_hm |>
+       as_ComplexHeatmap() |> 
+       ComplexHeatmap::draw(heatmap_legend_side = "left")
+
+  vigs_hm_final
+
+```
+
+Unfortunately, I wasn't able to bold the specified texts. I could get genes to bold, but somewhat randomly. I added the bolding code here to show my approach. From what I can tell from the internet/message boards, tidyheatmap rearranges row order significantly under the hood and issues manipulating text are not uncommon.
+
+```{r, error =T}
+
+#first way I tried to fix: creating bolded gene vectors outside of the heatmap
+
+genes_to_bold <- str_squish(c(
+  "Calmodulin-binding protein 25-like","Phosphoenolpyruvate carboxykinase like", "Rhodanese-like domain", "Kinesin protein", "SANT/MYB domain","Plant basic secretory protein", "Subtilisin-like SER protease (SDD1)","CO2 responsive secreted protease", "Subtilisin-like protease (SBT4.4)",
+"a-1-purothionin (a1_PTH)", "Thionin 2.1 like", "Thionin 2.2 like", "65-kDA Microtubule-associated protein", "Ethylene responsive protein1 (ETR1)"))
+
+ordered_genes <- sort(unique(vigs_long$gene))
+
+genes_bolded <- ifelse(ordered_genes %in% genes_to_bold, "bold", "plain")
+
+#in my heatmap, this bold text argument would go in the row_names_gp argument:
+vigs_hm_bold_attempt1 <- 
+  vigs_long |>
+  heatmap(
+        .column = sample,
+        .row = gene,
+        .value = expression_log2foldchange,   
+        scale = "none",
+        palette_value = c("#5577AB", "#F9F6C8", "#CF443A"),
+        row_title = "",      
+        column_title = "Sample Vectors",
+        column_names_rot = 0,
+        column_names_gp = gpar(fontsize = 7),
+        rect_gp = grid::gpar(col = "#969CA7", lwd = 0.7),
+        cluster_rows=TRUE,
+        cluster_columns=FALSE,
+        row_names_gp = grid::gpar(fontsize = 7.6, col = "black", fontface = genes_bolded), 
+        heatmap_legend_param = list(border = FALSE, title = "", 
+        grid_width = unit(3, "mm"),
+        labels_gp = gpar(fontsize = 7), at = 0:12,
+        labels = c("0", "1", "2", "3", "4",  "5", "6", "7", "8", "9", "10", "11", "12"))) |>
+        annotation_group(treatment, palette_grouping = list(c("#4DBBD5", "#E64B35")),
+        show_group_name = FALSE)
+  vigs_hm_bold1 <- vigs_hm_bold_attempt1 |>
+       as_ComplexHeatmap() |> 
+       ComplexHeatmap::draw(heatmap_legend_side = "left")
+  #This definitely bolds some of the row names, but not all of the genes that the authors bolded. 
+
+```
+
+```{r}
+#I also tried (with the help of google AI) to mess with the ordering of the rows. Tidyheatmap reorders rows for hierarchical clustering, so the AI suggested this approach:
+
+matrix_row_order <- vigs_long |>
+  ungroup() |> #just to make sure nothing was grouped
+  distinct(gene, treatment, expression_log2foldchange) |>
+  pivot_wider(names_from = treatment, values_from = expression_log2foldchange) |>
+  pull(gene)
+
+genes_bolded2 <- ifelse(matrix_row_order %in% genes_to_bold, "bold", "plain")
+
+vigs_hm_bold_attempt2 <- 
+  vigs_long |>
+  heatmap(
+        .column = sample,
+        .row = gene,
+        .value = expression_log2foldchange,   
+        scale = "none",
+        palette_value = c("#5577AB", "#F9F6C8", "#CF443A"),
+        row_title = "",      
+        column_title = "Sample Vectors",
+        column_names_rot = 0,
+        column_names_gp = gpar(fontsize = 7),
+        rect_gp = grid::gpar(col = "#969CA7", lwd = 0.7),
+        cluster_rows=TRUE,
+        cluster_columns=FALSE,
+        row_names_gp = grid::gpar(fontsize = 7.6, col = "black", fontface = genes_bolded2), 
+        heatmap_legend_param = list(border = FALSE, title = "", 
+        grid_width = unit(3, "mm"),
+        labels_gp = gpar(fontsize = 7), at = 0:12,
+        labels = c("0", "1", "2", "3", "4",  "5", "6", "7", "8", "9", "10", "11", "12"))) |>
+        annotation_group(treatment, palette_grouping = list(c("#4DBBD5", "#E64B35")),
+        show_group_name = FALSE)
+  vigs_hm_bold2 <- vigs_hm_bold_attempt2 |>
+       as_ComplexHeatmap() |> 
+       ComplexHeatmap::draw(heatmap_legend_side = "left")
+
+#this bolded completely different genes.
+
+```
+
+#### Reproducibility and Rating Difficulty
+
+#### Difficulty
+
+I initially rated the data wrangling steps for the heatmap to be a 6/10 and the visualizations to be a 4/10.
+
+1.  The data wrangling steps were probably more of a 5/10: Tidyheatmap is VERY strict about duplicated rows and columns and this gave me quite a headache. After I had wrangled the data in more conventional ways (e.g., removing empty columns, pivoting to long format), the program still wouldn't read my data. It took me a while to realize that there were several 'uncharaterized protein' rows, and making them unique by numbering was the fix. This made me a little suspicious about the reproducibility of the figure: tidyheatmap does not want you changing variable names or values internally, but the original figure has the duplicated gene names. I'm not sure how they got around that, but it's possible the captions were added afterwards.
+
+2.  The visualization was a lot harder for me, mostly because I was unfamiliar with a lot of tidyheatmap's syntax. The program is very refined and does a lot of work 'under the hood' (reordering rows, choosing groups), so there was a lot of trial and error figuring out how the program worked. For example, the program doesn't accommodate pre-grouped data frames very well. I'd probably rate the difficulty closer to 7-8/10. A lot of that was getting acquainted with a non-ggplot visualization program and trying to find ways to both replicate the expression findings and improve the original image.
+
+#### Reproducibility
+
+I think the paper overall is reproducible with some caveats. They provided a pretty extensive Dryad repository and linked to their genomic data on NCBI. I found the VIGS results themselves to be pretty promising and they provided their phylogenetic data/alignment matrices (which is not always a given) and they provided good evidence for the use of this gene family in remodeling epidermal cell/trichome structure. I think my figure in particular would be a little bit more reproducible if they explained more about how they calculated the expression values. They reported the heatmap coloring as expression (log2fold change), but didn't give much more information in the methods and the figure caption about how they incorporated multiple vectors per gene into that calculation. I performed the log2fold change myself and got (I think) equivalent expression coloring for each gene, but with a different scale. I'm not confident that these numbers are the same, however, without more of an in depth explanation of how they processed their expression data. Finally, it does look like they altered the figure after working in R(see the picture of the dendrogram at the top). I'm not sure if this was an aesthetic choice, but it did make me wonder if there were other parts of the figure that were not coded in R. Overall, I would rate the reproducibilty at around a 7/10.
