@@ -1,0 +1,588 @@
+---
+title: "class notes 6-8"
+author: "Frances Szaraz"
+format: html
+editor: visual
+---
+
+```{r, error = T}, error = T}}
+1 + 1
+```
+
+## Class notes continued
+
+### Class 06 
+
+#### more ggplotting
+
+Install packages for use in plotting class library
+
+```{r, error = T}, error = T}, error=T}
+(ggrepel) 
+install.packages("ggmagnify", repos = c("https://hughjonesd.r-universe.dev", "https://cloud.r-project.org")) 
+library(ggmagnify) library(plotly) library(gt) library(tidyverse) library(RColorBrewer) library(palmerpenguins) 
+#contour plot stuff
+
+zfunc <- function(x,y) { sin(x) + cos(y)} # try some other functions! # e.g. z = sin(sqrt(x^2 + y^2))
+```
+
+Create sets of points over which to evaluate zfunc
+
+```{r, error = T}, error = T}, error=T}
+x <- seq(-2pi, 2pi, length = 100)
+y <- seq(-2pi, 2pi, length = 100)
+```
+
+expand grid creates all pairwise combinations of x and y
+
+```{r, error = T}, error = T}}
+xy <- expand_grid(x,y)
+xyz <- mutate(xy, z = zfunc(x,y)) ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour() +coord_equal() + theme_classic()
+
+#okay add some color to this function 
+ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour_filled() + coord_equal()
+blue.red.color.scheme <- rev(brewer.pal(9,"RdBu"))
+ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour_filled() +
+  # direction = -1 reverse the color scheme direction 
+  scale_fill_brewer(palette = "RdBu", direction = -1) + coord_equal() ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour(aes(color = after_stat(level))) + scale_color_distiller(palette = "RdBu", direction = -1) + coord_equal() + theme_classic() #okay more density!!
+  
+  
+
+```
+
+after_stat() controls aesthetics for parts of graph not explicitly in the data you fed in
+
+for ex, density plots calculates levels and this is what you're coloring (numbers along the way)
+
+Heat maps
+
+Heat maps are another way to depict 3D data with color.
+
+Typically the x, y axes represent a combination of a categorical variable and a continuous variable.
+
+geom_tile() (for small data) and geom_raster() (for large data) are the standard ggplot2 functions for creating heat maps.
+
+Here we create a heat map showing gene expression over time for about 700 genes that were identified as showing cell cycle oscillatory behavior by Spellman et al. 1998:
+
+First load and filter the data:
+
+```{r, error = T}, error = T}}
+yeast_long <- read_csv("https://github.com/Bio724D/Bio724D_2026_2027/raw/main/data/spellman-long.csv") 
+cell_cycle <- read_csv("https://github.com/Bio724D/Bio724D_2026_2027/raw/main/data/spellman-cell-cycle-list.txt")
+
+```
+
+get just the cell cycle genes as given in the cdc28 exptl conditions
+
+```{r, error = T}, error = T}}
+cdc28_cell_cycle <- yeast_long |> filter(gene %in% cell_cycle$Gene) |> filter(expt == "cdc28") 
+# Q: how would you do the first filter step with a join? 
+# Q: could you combine the two filters above?
+```
+
+let's try a differen t color scheme
+
+```{r, error = T}, error = T}}
+color.scheme <- rev(brewer.pal(9,"PiYG"))
+
+cdc28_cell_cycle |> ggplot(aes(x = time, y = gene, fill = expression)) + geom_raster(aes(fill = expression))  
+  # scale_fill_gradientn(limits=c(-2.5, 2.5), colors=color.scheme)
+```
+
+The real power of heat maps becomes apparent when you you rearrange the rows of the heat map to emphasize patterns of interest. For example, let’s recreate that heat map in which we sort genes by the time of their maximal expression.
+
+This is one way to identify genes that reach their peak expression at similar times, which is one criteria one might use to identify genes acting in concert.
+
+```{r, error = T}, error = T}}
+#first, let's find the peak times of expression 
+peak.expression <- cdc28_cell_cycle |> group_by(gene) |> summarize(peak = which.max(expression)) |> 
+  #condense many lines into single arrange(peak) 
+  #that will give us our peak time
+```
+
+draw from the bottom row up, whereas we want to depict the earliest peaking genes at the top of the figure
+
+```{r, error = T}, error = T}}
+gene.ordering <- rev(peak.expression$gene)
+
+better_heat <- cdc28_cell_cycle |> ggplot(aes(x = time, y = gene, fill = expression)) + geom_raster(aes(fill = expression)) + # scale_fill_gradientn(limits=c(-2.5, 2.5), colors=color.scheme) + scale_y_discrete(limits=gene.ordering) + labs(x = "Time (mins)", y = "Genes", title = "Cell cycle genes, CDC28 experiment", subtitle = "Sorted by time of peak expression") + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+  
+  better_heat
+
+#magnifying! 
+some penguins z <- ggplot(penguins, aes(x = flipper_length_mm, y = bill_length_mm, color = species, shape = sex)) + geom_point(size=2, alpha=0.6) + theme_classic() + 
+  # what happens when you move this after coord_cartesian?
+  geom_magnify(from = c(190,195,45,50), to = c(220, 235, 25,40)) + 
+  #here's the magnifying bit 
+  coord_cartesian(xlim = c(170,240), ylim = c(20,60)) + theme(legend.position = "top")
+
+z 
+#micrboes
+
+microbe <- read.csv("https://github.com/Bio724D/Bio724D_2024_2025/raw/main/data/microbescope_clean.csv") ggplot(microbe) + aes(x = average_basic_reproductive_rate, y = case_fatality_rate, shape = pathogen_type, color = primary_mode_of_transmission) + geom_point() + geom_text(aes(label=disease), size = 6, size.unit = "pt", hjust=0, nudge_y = 0.15, ) + coord_cartesian(xlim = c(0,20))
+
+```
+
+### Class 07, data wranglin
+
+```{r, error = T}}
+#read in URLS
+absorbance_data_URL <-
+  "https://github.com/Bio724/Bio724-Example-Data/raw/main/crypto_tecan_run_example.txt"
+#make dataframes
+absorbance <- read_tsv(absorbance_data_URL,
+                  locale = locale(encoding = "windows-1252"),
+                  col_names = FALSE)
+
+#two bottom rows have metadata-  this is an issue
+
+#read in URLS
+strain_key_URL <- "https://github.com/Bio724/Bio724-Example-Data/raw/main/crypto_tecan_run_strains.csv"
+
+#make dataframes
+strain_key <- read.csv(strain_key_URL, header = T)
+```
+
+Remove the empty last column and two rows of metadata. Also give meaningful names
+
+```{r, error = T}}
+absorbance_clean <- absorbance |> slice_head(n=-2) |>
+  select(-last_col()) |>
+  rename(time= X1,temp= X2) 
+
+row_address <- rep(LETTERS[1:8], 12) #repeating letters 8 times
+col_address <- rep(1:12, each= 8) #repeating numbers (each 8 times)
+addresses <- str_c(row_address, col_address, sep = "_" ) #combine the two strings
+all_names <- c("time", "temp", addresses)  
+names(absorbance_clean) <- all_names #okay all good
+      
+```
+
+strain key files
+
+The row addresses in that file are lower case, make them upper case to match the row address information you created for the tecan run data frame. Drop the plate column (not needed for the current analysis)
+
+```{r, error = T}}
+strain_key <- strain_key |>
+mutate(row=str_to_upper(row)) |>
+  select(-plate)
+```
+
+Plotting time
+
+```{r, error = T}}
+
+absorbance_clean |>
+  ggplot(aes(x=as.duration(time)/60/60, y=B_2))+
+  geom_line()+
+  labs(x="Time (hrs)", y="Absorption", title = "Absorption in Well B2") +
+  theme_bw()
+
+```
+
+What if we want a lot of plots
+
+```{r, error = T}}
+long_data <- absorbance_clean |>
+  pivot_longer(cols = -c(time, temp),
+               names_to = "address", #new column name
+              values_to = "absorbance")
+  #mutate(address = as_factor.character(address))
+
+
+long_data |>
+  ggplot(aes(x=as.duration(time)/60/60, y=absorbance)) +
+  geom_line()+
+  facet_wrap(~address, nrow = 8, ncol=12) + 
+  labs(x="Time (hrs)", y="Absorption")
+
+
+```
+
+### Class 08, Regex, strings
+
+```{r, error = T}}
+library(babynames)
+library(tidyverse)
+```
+
+Pattern basiscs
+
+str_view to see where regex patterns match
+
+```{r, error = T}}
+str_view(fruit, "berry")
+#letters and numbers match exactly and are called literal characters, but punctuation (.,*) are metacharacters
+# ex "." will match any character, so a. will match anthing starting with an a and followed by another character
+str_view(fruit, "a.")
+#all fruits that contain an a followed by three letters followed by an e
+str_view(fruit, "a...e")
+
+```
+
+Qualifiers control how many times a pattern can match
+
+```{r, error = T}}
+# "?" makes a pattern optional (repeat 0 or 1 times)
+str_view(c("a", "ab", "abb"), "ab?")
+
+# "+" lets a pattern repeat
+str_view(c("a", "ab", "abb"), "ab+")
+
+#"*" matches pattern any number of times, including 0
+str_view(c("a", "ab", "abb"), "ab*")
+```
+
+Character classes are defined by \[\] and let you match a set of characters \[abcd\] will match all abcd By adding \^ \[\^abcd\], you'll match anything except abcd
+
+```{r, error = T}}
+#use this to find an x surrounded by vowels or a y surrounded by consonants
+str_view(words, "[aeiou]x[aeiou]")
+str_view(words, "[^aeiou]y[^aeiou]")
+```
+
+Use alternation \| to pick between alternative patterns
+
+```{r, error = T}}
+str_view(fruit, "apple|melon|nut")
+```
+
+Using stringr functions with regex
+
+detecting matches
+
+str_detect() returns a logical vector that is true if the pattern matches an element of the character vector and false otherwise
+
+```{r, error = T}}
+str_detect(c("a", "b", "c"), "[aeiou]")
+#this pairs well with filter, which will help us find the most popular names containing an upper case x
+babynames |>
+  filter(str_detect(name, "X")) |>
+  count(name, wt =n, sort =T)
+
+```
+
+Use str_detect with summarize by pairing with sum() or mean() to tell you the number of observations that match or proportion that match
+
+```{r, error = T}}
+#compute the # of baby names that start with an X by year
+
+babynames |>
+  group_by(year) |>
+  summarise(prop_x = mean(str_detect(name, "X"))) |>
+  ggplot(aes(x = year, y =prop_x)) +
+  geom_line()
+
+#str_subset returns a character vector containing only strings that match, str_which returns an integer vector giving the positions of the strings that match
+```
+
+count matches
+
+```{r, error = T}}
+x <- c("apple", "banana", "pear")
+str_count(x, "p")
+#str_count with mutate
+
+#finding the number of vowels and consonants in each name
+babynames |>
+  count(name) |>
+  mutate(
+    vowels = str_count(name, "[aeiou]"),
+    consonants = str_count(name, "[^aeiou]")
+  )
+#remember that regex are case sensitive, so it's counting 'Aaban' as having two vowels
+
+#fix this with [aeiouAEIOU] or ignore_case= T or str_to_lower(name)
+```
+
+Replacing values
+
+str_replace() replaces the first match and str_replace_all replaces all matches
+
+```{r, error = T}}
+x <- c("apple", "pear", "banana")
+str_replace(x, "[aeiou]", "-") #only replaces the first vowel with a dash
+str_replace_all(x, "[aeiou]", "-")
+#use str_remove_all() to replace with nothing
+```
+
+Extract variables
+
+separate_wider_regex operates on columns of dataframes to extract data and into more new columns
+
+```{r, error = T}}
+#create dataset from babynames where we have name, gender, age of a bunch of people
+df <- tribble(
+  ~str,
+  "<Sheryl>-F_34",
+  "<Kisha>-F_45", 
+  "<Brandon>-N_33",
+  "<Sharon>-F_38", 
+  "<Penny>-F_58",
+  "<Justin>-M_41", 
+  "<Patricia>-F_84", 
+)
+
+#to extract, we need to contstruct regex that match each piece. For the contents to appear in the output, we need to give it a name
+
+df |>
+  separate_wider_regex(str, patterns = c("<", name = "[A-Za-z]+",
+                                         ">-",
+                                         gender = ".",
+                                         "_",
+                                         age = "[0-9]+"))
+```
+
+Pattern details
+
+Escaping
+
+to match a literal . you need to escape to match metacharacters literally
+
+```{r, error = T}}
+dot <- "\\."
+str_view(dot)
+#this will tell R to look for an explicit .
+str_view(c("abc", "a.c", "bef"), "a\\.c")
+
+#how to match a literal \?
+#escape with regex \\, to create that you need the string, which also needs to escape \, so it becomes \\\\
+x<- "a\\b"
+str_view(x)
+str_view(x, "\\\\")
+
+#To match literal characters, you can also using a [] character class to match literal values [?] [.], etc.
+```
+
+Anchors
+
+If you want to start at the start, anchor with \^, end = \$
+
+```{r, error = T}}
+str_view(fruit, "^a")
+str_view(fruit, "a$")
+
+#to force matches of the full string, anchor with ^ and $
+str_view(fruit, "^apple$")
+
+#to match the boundaries between words, use \b
+x <- c("summary(x)", "summarize(df)", "rowsum(x)", "sum(x)")
+str_view(x, "sum")
+str_view(x, "\\bsum\\b")
+
+```
+
+character classes
+
+matching any character in a set (e.g \[abc\] matches a, b, c ) - defines a range \[a-z\] matches any letter, \[0-9\] matches any number  escapes special characters \d (any digit) \D (anything not a digit) \s (any non whitespace) \w (matches any word character) \W matches any non word character
+
+```{r, error = T}}
+x <- "abcd ABCD 12345 -!@#%."
+y <- str_c("Audre_Lord_A-Litany-for-Survival", "EE_Cummings_Anyone-Lived-in-a-Pretty-How-Town")
+str_view(x, "[abc]+")
+str_view(x, "[a-z]+")
+str_view(x, "[a-z0-9]+")
+str_view(y, "\\w+[_-]\\w+")
+
+#other useful matches
+```
+
+quantifiers
+
+control how many times a pattern matches ? (0 or 1), \*(0 or more), +(1 or more) you can also use {} {n} match exactly n times {n, } matches at least n times {n, m} matches between n and m times
+
+grouping and capturing
+
+using subcomponents of the match
+
+```{r, error = T}}
+str_view(fruit, "(..)\\1") #shows repeated pairs of letters
+str_view(words, "^(..).*\\1$")
+```
+
+regex flags
+
+```{r, error = T}}
+bananas <- c("banana", "Banana", "BANANA")
+str_view(bananas, regex("banana", ignore_case = T))
+
+
+```
+
+Creating strings
+
+Write them in quotations - The printed representation of the string is not the string itself, printed shows the escapes
+
+```{r, error = T}}
+my_string <- "yeah!"
+#To escape a literal single or double quote, use \ to escape
+my_quoted_string <- "and he said \'yeah\'"
+#to encode a literal backslash, use "\\" to escape
+backslashes <- "apples\\oranges"
+str_view(backslashes) # use str_view() to see the raw contents of the strings
+
+```
+
+Raw strings
+
+```{r, error = T}}
+
+tricky <- "double_quote <- \"\\\"\" # or '\"'
+
+single_quote <- '\\'' # or \"'\""
+str_view(tricky)
+#> [1] │ double_quote <- "\"" # or '"'
+#>     │ single_quote <- '\'' # or "'"
+#to eliminate toothpick bonanza you can use a raw string
+tricky <- r"(double_quote <- "\"" # or '"'
+single_quote <- '\'' # or "'")"
+str_view(tricky)
+
+#raw strings start with r"( and finish with )"
+```
+
+```{r, error = T}}
+#exercises
+
+quote <- "He said \"that\'s amazining!\""
+str_view(quote)
+letters <- "\\a\\b\\c\\d"
+str_view(letters)
+slach <- "\\\\\\\\\\\\"
+slach
+str_view(slach)
+x <- "This\u00a0is\u00a0tricky"
+str_view(x)
+x
+```
+
+Creating strings by hand
+
+str_c() takes any number of vectors as arguments and returns a character vector
+
+```{r, error = T}}
+str_c("x", "y")
+str_c("Hello ", c("John", "Susan"))
+
+#str_c() designed to be used with mutate
+df <- tibble(name = c("Flora", "David", "terra", NA))
+df |> mutate(greeting= str_c("Hi ", name, "!!")) #cool!
+
+```
+
+str_glue(), where you remove excessive quotes. Anything inside {} will be evaluated like it's outside of the quotes
+
+```{r, error = T}}
+df |> mutate(greeting = str_glue("Hellloooo {name}!"))
+
+#if you need to include fr curly braces, str_glue makes you double up special characters
+df |> mutate(greeting = str_glue("{{Hi {name}!}}"))
+
+```
+
+str_flatten. Str_C and glue work well with mutate because their output is the same length as their inputs. what if you want something that works with summarize, which always returns a single string? str_flatten takes a character vector and combines each element of the vector into a single string
+
+```{r, error = T}}
+str_flatten(c("x", "y", "z"))
+str_flatten(c("x", "y", "z"), ", ")
+
+df <- tribble(
+  ~ name, ~ fruit,
+  "Carmen", "banana",
+  "Carmen", "apple",
+  "Marvin", "nectarine",
+  "Terence", "cantaloupe",
+  "Terence", "papaya",
+  "Terence", "mandarin"
+)
+
+df |>
+  group_by(name) |>
+  summarise(fruits= str_flatten(fruit, ", "))
+```
+
+Catch up exercises
+
+```{r, error = T}}
+food <- c("eggs", "milk")
+price <- c("too much", "okay")
+pricey <- str_glue("The price of {food} is {price}")
+
+```
+
+String extraction
+
+separate longer make the df longer by adding rows, wider adds more columns delim splits a string with a delimiter like ", " ir ""; position splits at specified widths
+
+Separating into rows: this is useful when the number of components varies from row to row
+
+```{r, error = T}}
+df1 <- tibble(x = c("a,b,c", "d,e", "f"))
+df1 |>
+  separate_longer_delim(x, delim = ",") #adds an extra row where there was a comma
+
+#separate longer position is more rare but here it is just in case
+df2 <- tibble(x = c("1211", "131", "21"))
+df2 |>
+  separate_longer_position(x, width = 1) # to separate based on a single character
+
+```
+
+separating into columns
+
+```{r, error = T}}
+#this is more complicated because you need to name the columns
+df3 <- tibble(x = c("a10.1.2022", "b10.2.2011", "e15.1.2015"))
+df3 |>
+  separate_wider_delim(x, delim = ".", names = c("code", "edition", "year"))
+#here you supply the delimiter and the names of the two extra columns
+
+##separate wider position is different because you want to specify the width of the new column
+#give the column a named integer vector, where the name gives the name of the new column and the value is the number of character is occupies
+df4 <- tibble(x = c("202215TX", "202122LA", "202325CA")) 
+df4
+df4 |> 
+  separate_wider_position(x, widths = c(year = 4, age =2, state=2))
+  #your data has to be impeccably organized for this to work methinks
+```
+
+diagnosing some widening problems
+
+```{r, error = T}}
+df <- tibble(a = c("1-1-1", "1-1-2", "1-3", "1-2-1", "1"))
+df |>
+  separate_wider_delim(a, names = c("x", "y", "z"), delim = "-", too_few = "align_start") #cool
+
+#if you have too many pieces, do = "drop" or "merge" to drop or merge the extra pieces 
+```
+
+Working with individual letters within a string
+
+str_length() tells you number of letters in a string
+
+```{r, error = T}}
+str_length(c("a", "R for data science", NA))
+
+#use this with count() to find the dist. of lengths of US babynames and then the filter() to look at the longest names, 
+babynames |>
+  filter(str_length(name) == 15) |>
+  count(name, wt = n, sort = T)
+
+```
+
+subsetting
+
+to extract parts of a string with str_sub(string, start, end) where start/end = positions
+
+```{r, error = T}}
+x <- c("Apple", "banana", "pear")
+str_sub(x, 1, 3)
+
+# find first and last letters of each name
+babynames |>
+  mutate(
+    first = str_sub(name, 1, 1),
+    last = str_sub(name, -1, -1)
+  )
+
+```

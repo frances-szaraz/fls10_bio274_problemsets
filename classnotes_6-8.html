@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Frances Szaraz">
+
+<title>class notes 6-end</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="classnotes_6-8_files/libs/clipboard/clipboard.min.js"></script>
+<script src="classnotes_6-8_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="classnotes_6-8_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="classnotes_6-8_files/libs/quarto-html/popper.min.js"></script>
+<script src="classnotes_6-8_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="classnotes_6-8_files/libs/quarto-html/anchor.min.js"></script>
+<link href="classnotes_6-8_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="classnotes_6-8_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="classnotes_6-8_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="classnotes_6-8_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="classnotes_6-8_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">class notes 6-end</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Frances Szaraz </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><code>{r, error = T}, error = T}} 1 + 1</code></p>
+<section id="class-notes-continued" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-continued">Class notes continued</h2>
+<section id="class-06" class="level3">
+<h3 class="anchored" data-anchor-id="class-06">Class 06</h3>
+<section id="more-ggplotting" class="level4">
+<h4 class="anchored" data-anchor-id="more-ggplotting">more ggplotting</h4>
+<p>Install packages for use in plotting class library</p>
+<p>```{r, error = T}, error = T}, error=T} (ggrepel) install.packages(“ggmagnify”, repos = c(“https://hughjonesd.r-universe.dev”, “https://cloud.r-project.org”)) library(ggmagnify) library(plotly) library(gt) library(tidyverse) library(RColorBrewer) library(palmerpenguins) #contour plot stuff</p>
+<p>zfunc &lt;- function(x,y) { sin(x) + cos(y)} # try some other functions! # e.g.&nbsp;z = sin(sqrt(x^2 + y^2))</p>
+<pre><code>
+Create sets of points over which to evaluate zfunc
+
+```{r, error = T}, error = T}, error=T}
+x &lt;- seq(-2pi, 2pi, length = 100)
+y &lt;- seq(-2pi, 2pi, length = 100)</code></pre>
+<p>expand grid creates all pairwise combinations of x and y</p>
+<p>```{r, error = T}, error = T}} xy &lt;- expand_grid(x,y) xyz &lt;- mutate(xy, z = zfunc(x,y)) ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour() +coord_equal() + theme_classic()</p>
+<p>#okay add some color to this function ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour_filled() + coord_equal() blue.red.color.scheme &lt;- rev(brewer.pal(9,“RdBu”)) ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour_filled() + # direction = -1 reverse the color scheme direction scale_fill_brewer(palette = “RdBu”, direction = -1) + coord_equal() ggplot(xyz, aes(x = x, y = y, z = z)) + geom_contour(aes(color = after_stat(level))) + scale_color_distiller(palette = “RdBu”, direction = -1) + coord_equal() + theme_classic() #okay more density!!</p>
+<pre><code>
+after_stat() controls aesthetics for parts of graph not explicitly in the data you fed in
+
+for ex, density plots calculates levels and this is what you're coloring (numbers along the way)
+
+Heat maps
+
+Heat maps are another way to depict 3D data with color.
+
+Typically the x, y axes represent a combination of a categorical variable and a continuous variable.
+
+geom_tile() (for small data) and geom_raster() (for large data) are the standard ggplot2 functions for creating heat maps.
+
+Here we create a heat map showing gene expression over time for about 700 genes that were identified as showing cell cycle oscillatory behavior by Spellman et al. 1998:
+
+First load and filter the data:
+
+```{r, error = T}, error = T}}
+yeast_long &lt;- read_csv("https://github.com/Bio724D/Bio724D_2026_2027/raw/main/data/spellman-long.csv") 
+cell_cycle &lt;- read_csv("https://github.com/Bio724D/Bio724D_2026_2027/raw/main/data/spellman-cell-cycle-list.txt")
+</code></pre>
+<p>get just the cell cycle genes as given in the cdc28 exptl conditions</p>
+<p><code>{r, error = T}, error = T}} cdc28_cell_cycle &lt;- yeast_long |&gt; filter(gene %in% cell_cycle$Gene) |&gt; filter(expt == "cdc28")  # Q: how would you do the first filter step with a join?  # Q: could you combine the two filters above?</code></p>
+<p>let’s try a differen t color scheme</p>
+<p>```{r, error = T}, error = T}} color.scheme &lt;- rev(brewer.pal(9,“PiYG”))</p>
+<p>cdc28_cell_cycle |&gt; ggplot(aes(x = time, y = gene, fill = expression)) + geom_raster(aes(fill = expression))<br>
+# scale_fill_gradientn(limits=c(-2.5, 2.5), colors=color.scheme)</p>
+<pre><code>
+The real power of heat maps becomes apparent when you you rearrange the rows of the heat map to emphasize patterns of interest. For example, let’s recreate that heat map in which we sort genes by the time of their maximal expression.
+
+This is one way to identify genes that reach their peak expression at similar times, which is one criteria one might use to identify genes acting in concert.
+
+```{r, error = T}, error = T}}
+#first, let's find the peak times of expression 
+peak.expression &lt;- cdc28_cell_cycle |&gt; group_by(gene) |&gt; summarize(peak = which.max(expression)) |&gt; 
+  #condense many lines into single arrange(peak) 
+  #that will give us our peak time</code></pre>
+<p>draw from the bottom row up, whereas we want to depict the earliest peaking genes at the top of the figure</p>
+<p>```{r, error = T}, error = T}} gene.ordering &lt;- rev(peak.expression$gene)</p>
+<p>better_heat &lt;- cdc28_cell_cycle |&gt; ggplot(aes(x = time, y = gene, fill = expression)) + geom_raster(aes(fill = expression)) + # scale_fill_gradientn(limits=c(-2.5, 2.5), colors=color.scheme) + scale_y_discrete(limits=gene.ordering) + labs(x = “Time (mins)”, y = “Genes”, title = “Cell cycle genes, CDC28 experiment”, subtitle = “Sorted by time of peak expression”) + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())</p>
+<p>better_heat</p>
+<p>#magnifying! some penguins z &lt;- ggplot(penguins, aes(x = flipper_length_mm, y = bill_length_mm, color = species, shape = sex)) + geom_point(size=2, alpha=0.6) + theme_classic() + # what happens when you move this after coord_cartesian? geom_magnify(from = c(190,195,45,50), to = c(220, 235, 25,40)) + #here’s the magnifying bit coord_cartesian(xlim = c(170,240), ylim = c(20,60)) + theme(legend.position = “top”)</p>
+<p>z #micrboes</p>
+<p>microbe &lt;- read.csv(“https://github.com/Bio724D/Bio724D_2024_2025/raw/main/data/microbescope_clean.csv”) ggplot(microbe) + aes(x = average_basic_reproductive_rate, y = case_fatality_rate, shape = pathogen_type, color = primary_mode_of_transmission) + geom_point() + geom_text(aes(label=disease), size = 6, size.unit = “pt”, hjust=0, nudge_y = 0.15, ) + coord_cartesian(xlim = c(0,20))</p>
+<pre><code>
+### Class 07, data wranglin
+
+```{r, error = T}}
+#read in URLS
+absorbance_data_URL &lt;-
+  "https://github.com/Bio724/Bio724-Example-Data/raw/main/crypto_tecan_run_example.txt"
+#make dataframes
+absorbance &lt;- read_tsv(absorbance_data_URL,
+                  locale = locale(encoding = "windows-1252"),
+                  col_names = FALSE)
+
+#two bottom rows have metadata-  this is an issue
+
+#read in URLS
+strain_key_URL &lt;- "https://github.com/Bio724/Bio724-Example-Data/raw/main/crypto_tecan_run_strains.csv"
+
+#make dataframes
+strain_key &lt;- read.csv(strain_key_URL, header = T)</code></pre>
+<p>Remove the empty last column and two rows of metadata. Also give meaningful names</p>
+<p>```{r, error = T}} absorbance_clean &lt;- absorbance |&gt; slice_head(n=-2) |&gt; select(-last_col()) |&gt; rename(time= X1,temp= X2)</p>
+<p>row_address &lt;- rep(LETTERS[1:8], 12) #repeating letters 8 times col_address &lt;- rep(1:12, each= 8) #repeating numbers (each 8 times) addresses &lt;- str_c(row_address, col_address, sep = “_” ) #combine the two strings all_names &lt;- c(“time”, “temp”, addresses)<br>
+names(absorbance_clean) &lt;- all_names #okay all good</p>
+<pre><code>
+strain key files
+
+The row addresses in that file are lower case, make them upper case to match the row address information you created for the tecan run data frame. Drop the plate column (not needed for the current analysis)
+
+```{r, error = T}}
+strain_key &lt;- strain_key |&gt;
+mutate(row=str_to_upper(row)) |&gt;
+  select(-plate)</code></pre>
+<p>Plotting time</p>
+<p>```{r, error = T}}</p>
+<p>absorbance_clean |&gt; ggplot(aes(x=as.duration(time)/60/60, y=B_2))+ geom_line()+ labs(x=“Time (hrs)”, y=“Absorption”, title = “Absorption in Well B2”) + theme_bw()</p>
+<pre><code>
+What if we want a lot of plots
+
+```{r, error = T}}
+long_data &lt;- absorbance_clean |&gt;
+  pivot_longer(cols = -c(time, temp),
+               names_to = "address", #new column name
+              values_to = "absorbance")
+  #mutate(address = as_factor.character(address))
+
+
+long_data |&gt;
+  ggplot(aes(x=as.duration(time)/60/60, y=absorbance)) +
+  geom_line()+
+  facet_wrap(~address, nrow = 8, ncol=12) + 
+  labs(x="Time (hrs)", y="Absorption")
+
+</code></pre>
+</section>
+</section>
+<section id="class-08-regex-strings" class="level3">
+<h3 class="anchored" data-anchor-id="class-08-regex-strings">Class 08, Regex, strings</h3>
+<p><code>{r, error = T}} library(babynames) library(tidyverse)</code></p>
+<p>Pattern basiscs</p>
+<p>str_view to see where regex patterns match</p>
+<p>```{r, error = T}} str_view(fruit, “berry”) #letters and numbers match exactly and are called literal characters, but punctuation (.,*) are metacharacters # ex “.” will match any character, so a. will match anthing starting with an a and followed by another character str_view(fruit, “a.”) #all fruits that contain an a followed by three letters followed by an e str_view(fruit, “a…e”)</p>
+<pre><code>
+Qualifiers control how many times a pattern can match
+
+```{r, error = T}}
+# "?" makes a pattern optional (repeat 0 or 1 times)
+str_view(c("a", "ab", "abb"), "ab?")
+
+# "+" lets a pattern repeat
+str_view(c("a", "ab", "abb"), "ab+")
+
+#"*" matches pattern any number of times, including 0
+str_view(c("a", "ab", "abb"), "ab*")</code></pre>
+<p>Character classes are defined by [] and let you match a set of characters [abcd] will match all abcd By adding ^ [^abcd], you’ll match anything except abcd</p>
+<p><code>{r, error = T}} #use this to find an x surrounded by vowels or a y surrounded by consonants str_view(words, "[aeiou]x[aeiou]") str_view(words, "[^aeiou]y[^aeiou]")</code></p>
+<p>Use alternation | to pick between alternative patterns</p>
+<p><code>{r, error = T}} str_view(fruit, "apple|melon|nut")</code></p>
+<p>Using stringr functions with regex</p>
+<p>detecting matches</p>
+<p>str_detect() returns a logical vector that is true if the pattern matches an element of the character vector and false otherwise</p>
+<p>```{r, error = T}} str_detect(c(“a”, “b”, “c”), “[aeiou]”) #this pairs well with filter, which will help us find the most popular names containing an upper case x babynames |&gt; filter(str_detect(name, “X”)) |&gt; count(name, wt =n, sort =T)</p>
+<pre><code>
+Use str_detect with summarize by pairing with sum() or mean() to tell you the number of observations that match or proportion that match
+
+```{r, error = T}}
+#compute the # of baby names that start with an X by year
+
+babynames |&gt;
+  group_by(year) |&gt;
+  summarise(prop_x = mean(str_detect(name, "X"))) |&gt;
+  ggplot(aes(x = year, y =prop_x)) +
+  geom_line()
+
+#str_subset returns a character vector containing only strings that match, str_which returns an integer vector giving the positions of the strings that match</code></pre>
+<p>count matches</p>
+<p>```{r, error = T}} x &lt;- c(“apple”, “banana”, “pear”) str_count(x, “p”) #str_count with mutate</p>
+<p>#finding the number of vowels and consonants in each name babynames |&gt; count(name) |&gt; mutate( vowels = str_count(name, “[aeiou]”), consonants = str_count(name, “[^aeiou]”) ) #remember that regex are case sensitive, so it’s counting ‘Aaban’ as having two vowels</p>
+<p>#fix this with [aeiouAEIOU] or ignore_case= T or str_to_lower(name)</p>
+<pre><code>
+Replacing values
+
+str_replace() replaces the first match and str_replace_all replaces all matches
+
+```{r, error = T}}
+x &lt;- c("apple", "pear", "banana")
+str_replace(x, "[aeiou]", "-") #only replaces the first vowel with a dash
+str_replace_all(x, "[aeiou]", "-")
+#use str_remove_all() to replace with nothing</code></pre>
+<p>Extract variables</p>
+<p>separate_wider_regex operates on columns of dataframes to extract data and into more new columns</p>
+<p>```{r, error = T}} #create dataset from babynames where we have name, gender, age of a bunch of people df &lt;- tribble( ~str, “<sheryl>-F_34”, “<kisha>-F_45”, “<brandon>-N_33”, “<sharon>-F_38”, “<penny>-F_58”, “<justin>-M_41”, “<patricia>-F_84”, )</patricia></justin></penny></sharon></brandon></kisha></sheryl></p>
+<p>#to extract, we need to contstruct regex that match each piece. For the contents to appear in the output, we need to give it a name</p>
+<p>df |&gt; separate_wider_regex(str, patterns = c(“&lt;”, name = “[A-Za-z]+”, “&gt;-”, gender = “.”, “_“, age =”[0-9]+“))</p>
+<pre><code>
+Pattern details
+
+Escaping
+
+to match a literal . you need to escape to match metacharacters literally
+
+```{r, error = T}}
+dot &lt;- "\\."
+str_view(dot)
+#this will tell R to look for an explicit .
+str_view(c("abc", "a.c", "bef"), "a\\.c")
+
+#how to match a literal \?
+#escape with regex \\, to create that you need the string, which also needs to escape \, so it becomes \\\\
+x&lt;- "a\\b"
+str_view(x)
+str_view(x, "\\\\")
+
+#To match literal characters, you can also using a [] character class to match literal values [?] [.], etc.</code></pre>
+<p>Anchors</p>
+<p>If you want to start at the start, anchor with ^, end = $</p>
+<p>```{r, error = T}} str_view(fruit, “^a”) str_view(fruit, “a$”)</p>
+<p>#to force matches of the full string, anchor with ^ and $ str_view(fruit, “^apple$”)</p>
+<p>#to match the boundaries between words, use &lt;- c(“summary(x)”, “summarize(df)”, “rowsum(x)”, “sum(x)”) str_view(x, “sum”) str_view(x, “\bsum\b”)</p>
+<pre><code>
+character classes
+
+matching any character in a set (e.g \[abc\] matches a, b, c ) - defines a range \[a-z\] matches any letter, \[0-9\] matches any number &nbsp;escapes special characters \d (any digit) \D (anything not a digit) \s (any non whitespace) \w (matches any word character) \W matches any non word character
+
+```{r, error = T}}
+x &lt;- "abcd ABCD 12345 -!@#%."
+y &lt;- str_c("Audre_Lord_A-Litany-for-Survival", "EE_Cummings_Anyone-Lived-in-a-Pretty-How-Town")
+str_view(x, "[abc]+")
+str_view(x, "[a-z]+")
+str_view(x, "[a-z0-9]+")
+str_view(y, "\\w+[_-]\\w+")
+
+#other useful matches</code></pre>
+<p>quantifiers</p>
+<p>control how many times a pattern matches ? (0 or 1), *(0 or more), +(1 or more) you can also use {} {n} match exactly n times {n, } matches at least n times {n, m} matches between n and m times</p>
+<p>grouping and capturing</p>
+<p>using subcomponents of the match</p>
+<p><code>{r, error = T}} str_view(fruit, "(..)\\1") #shows repeated pairs of letters str_view(words, "^(..).*\\1$")</code></p>
+<p>regex flags</p>
+<p>```{r, error = T}} bananas &lt;- c(“banana”, “Banana”, “BANANA”) str_view(bananas, regex(“banana”, ignore_case = T))</p>
+<pre><code>
+Creating strings
+
+Write them in quotations - The printed representation of the string is not the string itself, printed shows the escapes
+
+```{r, error = T}}
+my_string &lt;- "yeah!"
+#To escape a literal single or double quote, use \ to escape
+my_quoted_string &lt;- "and he said \'yeah\'"
+#to encode a literal backslash, use "\\" to escape
+backslashes &lt;- "apples\\oranges"
+str_view(backslashes) # use str_view() to see the raw contents of the strings
+</code></pre>
+<p>Raw strings</p>
+<p>```{r, error = T}}</p>
+<p>tricky &lt;- “double_quote &lt;- "\"" # or ‘"’</p>
+<p>single_quote &lt;- ‘\’’ # or "‘"” str_view(tricky) #&gt; [1] │ double_quote &lt;- “"” # or’“’ #&gt; │ single_quote &lt;- ‘'’ # or”‘” #to eliminate toothpick bonanza you can use a raw string tricky &lt;- r”(double_quote &lt;- “"” # or’“’ single_quote &lt;- ‘'’ # or”’“)” str_view(tricky)</p>
+<p>#raw strings start with r”( and finish with )”</p>
+<pre><code>
+```{r, error = T}}
+#exercises
+
+quote &lt;- "He said \"that\'s amazining!\""
+str_view(quote)
+letters &lt;- "\\a\\b\\c\\d"
+str_view(letters)
+slach &lt;- "\\\\\\\\\\\\"
+slach
+str_view(slach)
+x &lt;- "This\u00a0is\u00a0tricky"
+str_view(x)
+x</code></pre>
+<p>Creating strings by hand</p>
+<p>str_c() takes any number of vectors as arguments and returns a character vector</p>
+<p>```{r, error = T}} str_c(“x”, “y”) str_c(“Hello”, c(“John”, “Susan”))</p>
+<p>#str_c() designed to be used with mutate df &lt;- tibble(name = c(“Flora”, “David”, “terra”, NA)) df |&gt; mutate(greeting= str_c(“Hi”, name, “!!”)) #cool!</p>
+<pre><code>
+str_glue(), where you remove excessive quotes. Anything inside {} will be evaluated like it's outside of the quotes
+
+```{r, error = T}}
+df |&gt; mutate(greeting = str_glue("Hellloooo {name}!"))
+
+#if you need to include fr curly braces, str_glue makes you double up special characters
+df |&gt; mutate(greeting = str_glue("{{Hi {name}!}}"))
+</code></pre>
+<p>str_flatten. Str_C and glue work well with mutate because their output is the same length as their inputs. what if you want something that works with summarize, which always returns a single string? str_flatten takes a character vector and combines each element of the vector into a single string</p>
+<p>```{r, error = T}} str_flatten(c(“x”, “y”, “z”)) str_flatten(c(“x”, “y”, “z”), “,”)</p>
+<dl>
+<dt>df &lt;- tribble(</dt>
+<dd>
+name, ~ fruit, “Carmen”, “banana”, “Carmen”, “apple”, “Marvin”, “nectarine”, “Terence”, “cantaloupe”, “Terence”, “papaya”, “Terence”, “mandarin” )
+</dd>
+</dl>
+<p>df |&gt; group_by(name) |&gt; summarise(fruits= str_flatten(fruit, “,”))</p>
+<pre><code>
+Catch up exercises
+
+```{r, error = T}}
+food &lt;- c("eggs", "milk")
+price &lt;- c("too much", "okay")
+pricey &lt;- str_glue("The price of {food} is {price}")
+</code></pre>
+<p>String extraction</p>
+<p>separate longer make the df longer by adding rows, wider adds more columns delim splits a string with a delimiter like “,” ir ““; position splits at specified widths</p>
+<p>Separating into rows: this is useful when the number of components varies from row to row</p>
+<p>```{r, error = T}} df1 &lt;- tibble(x = c(“a,b,c”, “d,e”, “f”)) df1 |&gt; separate_longer_delim(x, delim = “,”) #adds an extra row where there was a comma</p>
+<p>#separate longer position is more rare but here it is just in case df2 &lt;- tibble(x = c(“1211”, “131”, “21”)) df2 |&gt; separate_longer_position(x, width = 1) # to separate based on a single character</p>
+<pre><code>
+separating into columns
+
+```{r, error = T}}
+#this is more complicated because you need to name the columns
+df3 &lt;- tibble(x = c("a10.1.2022", "b10.2.2011", "e15.1.2015"))
+df3 |&gt;
+  separate_wider_delim(x, delim = ".", names = c("code", "edition", "year"))
+#here you supply the delimiter and the names of the two extra columns
+
+##separate wider position is different because you want to specify the width of the new column
+#give the column a named integer vector, where the name gives the name of the new column and the value is the number of character is occupies
+df4 &lt;- tibble(x = c("202215TX", "202122LA", "202325CA")) 
+df4
+df4 |&gt; 
+  separate_wider_position(x, widths = c(year = 4, age =2, state=2))
+  #your data has to be impeccably organized for this to work methinks</code></pre>
+<p>diagnosing some widening problems</p>
+<p>```{r, error = T}} df &lt;- tibble(a = c(“1-1-1”, “1-1-2”, “1-3”, “1-2-1”, “1”)) df |&gt; separate_wider_delim(a, names = c(“x”, “y”, “z”), delim = “-”, too_few = “align_start”) #cool</p>
+<p>#if you have too many pieces, do = “drop” or “merge” to drop or merge the extra pieces</p>
+<pre><code>
+Working with individual letters within a string
+
+str_length() tells you number of letters in a string
+
+```{r, error = T}}
+str_length(c("a", "R for data science", NA))
+
+#use this with count() to find the dist. of lengths of US babynames and then the filter() to look at the longest names, 
+babynames |&gt;
+  filter(str_length(name) == 15) |&gt;
+  count(name, wt = n, sort = T)
+</code></pre>
+<p>subsetting</p>
+<p>to extract parts of a string with str_sub(string, start, end) where start/end = positions</p>
+<p>```{r, error = T}} x &lt;- c(“Apple”, “banana”, “pear”) str_sub(x, 1, 3)</p>
+</section>
+</section>
+<section id="find-first-and-last-letters-of-each-name" class="level1">
+<h1>find first and last letters of each name</h1>
+<p>babynames |&gt; mutate( first = str_sub(name, 1, 1), last = str_sub(name, -1, -1) )</p>
+<p>```</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

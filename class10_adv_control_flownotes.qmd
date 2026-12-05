@@ -1,0 +1,282 @@
+---
+title: "Advanced Control Flow and Functions"
+date: 11/03/2026
+format: html
+editor: visual
+---
+
+## Control Flow
+
+```{r}
+library(tidyverse)
+
+```
+
+### Conditionals
+
+Statements that evaluate T/F (ifelse)
+
+```{r}
+x <- rnorm(n=1)
+if (x < 0) {
+  print("square it!!!")
+  print(abs(x)**2)
+} else {
+    print(x)
+  }
+
+#use this on the palmer penguins dataset as well
+little_penguins <- slice_sample(penguins, n=1)
+if (little_penguins$species[1] == "Adelie") {
+  print("awesome penguins")
+} else {
+  print("this one is cool too")
+}
+
+```
+
+```{r}
+5 == 5L  #TRUE
+#integer and double are counted the same
+
+#alternative function for asking whether these objects are the same at the byte level
+identical(5, 5L) #FALSE
+
+```
+
+numerical conditions/comparisons
+
+```{r}
+sqrt(2)**2 == 2 #false! floating point values can't represent rounding errors that computer makes
+
+all.equal(sqrt(2)**2, 2) #TRUE! allows tolerance for error here, related to precision of the computer
+```
+
+comparisons involving NAs
+
+```{r}
+A <- 1:10
+B <- c(1,2,NA,4,5)
+A <= B #R is recycling here, going through one by one
+
+#membership operator
+#is this in this?
+7 %in% 1:10
+
+species <- unique(penguins$species)
+"Gentoo" %in% species
+
+6.5 %in% 1:10 #false because 1:10 is referring to discrete 1:10
+
+any(penguins$year == 2007)
+
+B <- NA
+B == NA #returns NA, instead use
+is.na(B) #returns true
+anyNA(penguins$sex) #yes there are NAs here
+
+```
+
+### Control flow: closer looks
+
+short control flow structures
+
+```{r}
+for (i in 1:10) {
+  print(i^2)
+}
+#you can leave out the braces if it's short but i will not
+```
+
+#### other control structures
+
+While loops for loops specify the start and stop conditions, but the while loop repeats until condition is met (only know stopping conditions)
+
+```{r}
+#count the number of flips you do before you get a head, where head = 0 to <0.5 and tail = 0.5 < 1
+nflips <- 1
+while (runif(1) >= 0.5) {
+  nflips <- nflips +1
+}
+print(nflips)
+
+```
+
+if else statements
+
+```{r}
+num_legs <- function(species) {
+  if (species == "armadillo") {
+    legs = 4
+  } else if (species == "snow leopard") {
+    legs = 4 
+  } else if (species == "kangaroo") {
+    legs = 2
+  } else if (species == "fruit bat") {
+    legs = 2
+  } else if (species == "boa constrictor") {
+    legs = 0
+  } else {
+    stop("Error: unknown species.")
+  }
+}
+
+# test the function
+print(num_legs("boa constrictor"))
+```
+
+Switch statements: takes an argument that is going to apply ifelse statements, and then specify series of values in a more condensed code block
+
+```{r}
+num_legs <- function(species) {
+  switch(species,
+      "armadillo" = 4,
+         "snow leopard" = 4,
+         "kangaroo" = 2,
+         "fruit bat" = 2,
+         "boa constrictor" = 0,
+      stop("ERROR: unknown species."))
+}
+
+print(num_legs("fruit bat"))
+
+```
+
+```{r}
+x <- 1:10
+
+# classify each element of the vector as even or odd
+ifelse(x %% 2 == 0, "even", "odd") #if the number is divisible by two, even or odd
+#using modulo operator (remainder after dividing by 2 = 0)
+```
+
+You might want to leave a loop prematurely with next and break
+
+```{r}
+# a simple for loop to illustrate the use of next and break 
+# next says stop, come back up to next iteration, break says stop and leave loop (no more computation)
+
+for (i in 1:20) {
+  if (i %in% (3:5)) 
+    next 
+  if (i == 11)
+    break
+  print(str_c("Iteration ", i))
+}
+
+# prints line 1:2 but not 3:5
+# and breaks if i == 11, so stops at 10
+```
+
+### Functions and defining their arguments
+
+```{r}
+new_fxn <- function(s, t = "World") { #this is specifying the default for t
+  print(str_c(s, t, sep = ":"))
+}
+new_fxn("hello")
+```
+
+taking arbitrary/optional number of arguments
+
+```{r}
+sum(1, 2, 3, 4) #sum() will take any number of values
+
+sum_to_hex <- function(...) {
+  my_sum <- as.hexmode(sum(...))
+}
+print(sum_to_hex(20))
+```
+
+## Part 2: Purrr library
+
+learn how to avoid writing for loops :)
+
+starting with map(), which starts in functional programming which emphasizes mathematical basis of programming map applies function to vectors, always returns a list
+
+```{r}
+library(purrr)
+heart.rates <- list(bob = c(60, 120), 
+                    fred = c(79, 150), 
+                    jim = c(66, 110))
+
+diff.fxn <- function(x) {
+  x[2] - x[1]
+}
+# apply the diff.fxn to every item in heart.rates
+diff.fxn(heart.rates$bob)
+#map([what are you applying function to], [function], optional arguments)
+map(heart.rates, diff.fxn)
+
+#use map() with any functions
+
+map(1:10, `^`, 2) #square each value
+
+```
+
+map_if(): takes predicate function (T/F) to determine which elements to apply the function
+
+```{r}
+#example
+x <- list(c(1,2,3), "a", "b", list(lead = "Michael", keyboard = "Jermaine"))
+map_if(x, is_character, str_to_upper)
+
+#for loop with a nested condition test 
+```
+
+map2 applies function we specify to first and second arguments
+
+```{r}
+first.names <- c("John", "Mary", "Fred")
+last.names <- c("Smith", "Hernandez", "Kidogo")
+
+map2(first.names, last.names, c) #concatenates to create pairs
+```
+
+### environment and scope
+
+#### environment
+
+refers to the set of objects that the r interpreter knows about current enviro: where code is executing
+
+```{r}
+environment() #right now it's my global environment
+my_fxn <- function() {
+  print(environment())
+}
+
+
+my_fxn() #new functions create their own environments
+```
+
+Where are functions defined
+
+```{r}
+environment(mean) #namespace:base lives in base r 
+environment(summarise) #lives in dplyr
+
+```
+
+what are functions in a global environment
+
+```{r}
+search()
+ls() #here are all the things that I have created 
+ls("package:dplyr")
+```
+
+#### scope
+
+name masking: names defined inside a function 'mask' names defined outside of a function
+
+```{r}
+x <- 10
+
+foo <- function() {
+  x <- 5       # outer x not affected
+  return(x^2)
+}
+
+foo()
+
+```
