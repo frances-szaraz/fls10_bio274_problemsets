@@ -3,6 +3,7 @@ title: "BIO724 Final Project"
 author: "Frances Szaraz, fls10"
 format: html
 editor: visual
+embed-resources: true
 ---
 
 ## BIO724 Figure Recreation
@@ -13,11 +14,11 @@ For this project, I am recreating Figure 4C in Zahid et al (2023), with the task
 
 Full citation: Zahid S, Schulfer AF and Di Stilio VS (2023) A eudicot MIXTA family ancestor likely functioned in both conical cells and trichomes. Front. Plant Sci. 14:1288961. doi: 10.3389/fpls.2023.1288961
 
-![](images/zahid_image.png){fig-align="left" width="419"}
+![](https://raw.githubusercontent.com/frances-szaraz/fls10_bio274_problemsets/main/zahid_heatmap.png)
 
 Before I get started, I'm going to mention several things about the data. First, it is difficult to see in the screenshot I provided here, but I am fairly sure the top dendrogram was connected after generating the heatmap. When zoomed in, you can see the pixels don't completely line up:
 
-![](images/dendro.png){fig-align="left" width="448"}
+![](https://raw.githubusercontent.com/frances-szaraz/fls10_bio274_problemsets/main/dendro.png)
 
 I only bring this up because tidyheatmap did not allow me to use samples (39, 25, etc.) as a grouping value without messing up the treatment (VIGS vs CTRL) grouping. When grouping with treatment only, the dendrogram doesn't connect. I left the top unconnected dendrogram off of the figure, but it can be placed back on the figure with an order_columns = TRUE argument within the heatmap. I think the original publication may have had this issue too and just connected them after the figure was created. I left a comment showing how to create the top dendrogram, but I'm not sure it really conveys much necessary information and I think it makes the figure look messier than needed.
 
@@ -38,8 +39,10 @@ For the sake of complete accountability, I did change the names of the genes in 
 
 ```{r}
 #Data Processing
-vigs <- read.csv("/Users/fszaraz/Downloads/Zahid_Schulfer_and_Di_Stilio_FPS_2023_dataset.csv")
+#needed to make my repository public
+datasetURL <- "https://raw.githubusercontent.com/frances-szaraz/fls10_bio274_problemsets/refs/heads/main/Zahid_Schulfer_and_Di_Stilio_FPS_2023_dataset.csv"
 
+vigs <- read.csv(datasetURL)
 
 #remove extra columns at the end and columns not used in heatmap (pval, padj)
 #I also renamed Annotation as gene because that was more intuitive
